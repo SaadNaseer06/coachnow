@@ -289,3 +289,43 @@
   const prev = firstUpcoming.previousElementSibling;
   list.scrollTop = Math.max(0, (prev || firstUpcoming).offsetTop - list.offsetTop - 8);
 })();
+
+// Collapsible sections: closed by default. A link to #my-requests or #my-groups opens its section.
+(() => {
+  const toggles = [...document.querySelectorAll('[data-collapse]')];
+  if (!toggles.length) return;
+
+  const setOpen = (btn, open) => {
+    const body = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!body) return;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    body.hidden = !open;
+  };
+
+  toggles.forEach((btn) => {
+    btn.addEventListener('click', () => setOpen(btn, btn.getAttribute('aria-expanded') !== 'true'));
+  });
+
+  const openFromHash = () => {
+    const section = location.hash ? document.querySelector(location.hash) : null;
+    const btn = section?.querySelector('[data-collapse]');
+    if (btn) setOpen(btn, true);
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+})();
+
+// Training history: fade the edge that has more sessions behind it.
+(() => {
+  const list = document.querySelector('[data-player-history]');
+  if (!list) return;
+  const update = () => {
+    const max = list.scrollHeight - list.clientHeight;
+    list.classList.toggle('is-more-above', list.scrollTop > 4);
+    list.classList.toggle('is-more-below', list.scrollTop < max - 4);
+  };
+  list.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  list.addEventListener('toggle', update, true);
+  requestAnimationFrame(update);
+})();

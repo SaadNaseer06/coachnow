@@ -986,15 +986,19 @@
 }
 
 .player-history {
-  display: grid;
+  /* A column, not a grid: rows keep their full height, so no entry or "View report" gets cut off. */
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   max-height: 404px; /* ≈ 6 rows */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 4px 6px 0;
 }
 
 .player-history-item {
+  flex-shrink: 0;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-left-width: 3px;
@@ -1131,4 +1135,69 @@ a.player-history-item {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Collapsible dashboard sections (session requests, group sessions). */
+.player-collapse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-collapse > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.player-collapse__count {
+  color: #a1a1aa;
+  font-weight: 500;
+}
+
+.player-collapse__caret {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: #a1a1aa;
+  transition: transform 0.2s ease;
+}
+
+.player-collapse[aria-expanded="true"] .player-collapse__caret {
+  transform: rotate(180deg);
+}
+
+.player-collapse:focus-visible {
+  outline: 2px solid #da020c;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.player-collapse__body {
+  margin-top: 16px;
+}
+
+/* Training history: a soft fade where more sessions are hidden, so a half-visible row reads as "scroll for more". */
+.player-history.is-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+
+.player-history.is-more-above {
+  -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to top, #000 calc(100% - 48px), transparent);
+}
+
+.player-history.is-more-above.is-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 48px), transparent);
 }

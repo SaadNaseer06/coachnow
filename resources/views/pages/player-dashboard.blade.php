@@ -254,13 +254,18 @@
 
         {{-- My session requests --}}
         <article id="my-requests" class="player-panel motion-item motion-soft-up" style="--motion-delay:60ms" data-player-requests>
-          <div class="player-panel-head !mb-4">
-            <div>
-              <p class="player-section-kicker">Your requests</p>
-              <h2 class="player-panel-title">My session requests</h2>
-            </div>
+          <div class="player-panel-head !mb-0 !pb-0 !border-0">
+            {{-- Closed by default to keep the dashboard short; the arrow opens the list. --}}
+            <button type="button" class="player-collapse" aria-expanded="false" aria-controls="my-requests-body" data-collapse>
+              <span>
+                <span class="player-section-kicker">Your requests</span>
+                <span class="player-panel-title">My session requests <span class="player-collapse__count">({{ count($sessionRequests) }})</span></span>
+              </span>
+              <svg class="player-collapse__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
             <a href="{{ route('request-session') }}" class="player-req-cta">+ New request</a>
           </div>
+          <div id="my-requests-body" class="player-collapse__body" hidden>
 
           <div class="player-req-list" data-request-list>
             @forelse ($sessionRequests as $req)
@@ -334,17 +339,21 @@
               </div>
             @endforelse
           </div>
+          </div>
         </article>
 
         {{-- Group sessions joined --}}
         <article id="my-groups" class="player-panel motion-item motion-soft-up" style="--motion-delay:80ms">
-          <div class="player-panel-head !mb-4">
-            <div>
-              <p class="player-section-kicker">Groups</p>
-              <h2 class="player-panel-title">Group sessions I’ve joined</h2>
-            </div>
+          <div class="player-panel-head !mb-0 !pb-0 !border-0">
+            <button type="button" class="player-collapse" aria-expanded="false" aria-controls="my-groups-body" data-collapse>
+              <span>
+                <span class="player-section-kicker">Groups</span>
+                <span class="player-panel-title">Group sessions I’ve joined <span class="player-collapse__count">({{ collect($groupJoinedBookings ?? [])->groupBy('group_session_id')->count() + count($pendingGroupJoins ?? []) }})</span></span>
+              </span>
+              <svg class="player-collapse__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
-          <div class="space-y-3">
+          <div id="my-groups-body" class="player-collapse__body space-y-3" hidden>
             @forelse ($pendingGroupJoins ?? [] as $join)
               <div class="player-req-card">
                 <div class="player-req-card__main">
@@ -455,7 +464,8 @@
             <span><i class="player-history-dot is-done"></i> Completed</span>
           </div>
           {{-- Chronological; ~6 rows visible, scroll for more. Opens at the latest completed session. --}}
-          <div class="player-history" data-player-history>
+          {{-- data-lenis-prevent: the mouse wheel scrolls this list, not the page behind it. --}}
+          <div class="player-history" data-player-history data-lenis-prevent tabindex="0" aria-label="Training history">
             @forelse ($trainingHistory ?? [] as $row)
               @php($b = $row['booking'])
               @php($meta = ($b->location?->name ?? 'Training').' · '.($b->coach?->display_name ?? 'Coach'))

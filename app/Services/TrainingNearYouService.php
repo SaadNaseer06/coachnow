@@ -10,6 +10,9 @@ use Illuminate\Support\Collection;
 
 class TrainingNearYouService
 {
+    /** How far ahead Open Group Sessions and session requests are listed: 8 weeks. */
+    public const WINDOW_DAYS = 56;
+
     /**
      * @param  array{lat:float,lng:float}|null  $origin
      * @return list<array<string, mixed>>
@@ -19,7 +22,7 @@ class TrainingNearYouService
         int $radiusMiles = 5,
         ?string $sport = null,
         ?string $age = null,
-        int $days = 7,
+        int $days = self::WINDOW_DAYS,
         int $limit = 40,
     ): array {
         $from = now()->startOfDay();
@@ -50,7 +53,7 @@ class TrainingNearYouService
         int $radiusMiles = 5,
         ?string $sport = null,
         ?string $age = null,
-        int $days = 7,
+        int $days = self::WINDOW_DAYS,
         int $limit = 40,
     ): array {
         $from = now()->startOfDay();
@@ -91,8 +94,8 @@ class TrainingNearYouService
     public function featured(?array $origin = null, int $limit = 4): array
     {
         $merge = function (?array $originPoint, int $radius) use ($limit): array {
-            $groups = $this->openGroupSessions($originPoint, $radius, null, null, 7, $limit);
-            $requests = $this->openSessionRequests($originPoint, $radius, null, null, 7, $limit);
+            $groups = $this->openGroupSessions($originPoint, $radius, null, null, self::WINDOW_DAYS, $limit);
+            $requests = $this->openSessionRequests($originPoint, $radius, null, null, self::WINDOW_DAYS, $limit);
 
             return collect($groups)
                 ->map(fn (array $row) => array_merge($row, ['kind' => 'group']))
@@ -339,13 +342,16 @@ class TrainingNearYouService
         }
 
         if ($origin) {
-            $rows = $rows
+            $near = $rows
                 ->filter(fn (array $row) => $row['distance_miles'] !== null && $row['distance_miles'] <= $radiusMiles)
                 ->sortBy([
                     ['distance_miles', 'asc'],
                     ['sort_key', 'asc'],
-                ])
-                ->values();
+                ]);
+            // Fields a coach typed in have no map position yet. Show them after the nearby ones
+            // instead of hiding them.
+            $unplaced = $rows->filter(fn (array $row) => $row['distance_miles'] === null)->sortBy('sort_key');
+            $rows = $near->concat($unplaced)->values();
         } else {
             $rows = $rows->sortBy('sort_key')->values();
         }

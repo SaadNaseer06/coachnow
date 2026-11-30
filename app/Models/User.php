@@ -31,6 +31,11 @@ class User extends Authenticatable
         'Baseball',
         'Softball',
         'Tennis',
+        'Golf',
+        'American Football',
+        'Volleyball',
+        'Swimming',
+        'Pickleball',
         'Performance & Speed',
     ];
 

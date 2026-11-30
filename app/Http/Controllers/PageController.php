@@ -779,8 +779,10 @@ class PageController extends Controller
             ->first();
 
         SessionRequest::expireStale();
+        // Active and confirmed only: expired requests and ones closed without a coach drop off.
         $sessionRequests = SessionRequest::query()
             ->with(['hostCoach.user', 'requestedCoach.user', 'location', 'players'])
+            ->whereIn('status', ['open', 'hosted', 'awaiting_deposit', 'confirmed'])
             ->where(function ($q) use ($user) {
                 $q->where('requester_id', $user->id)
                     ->orWhereHas('players', fn ($p) => $p->where('user_id', $user->id));

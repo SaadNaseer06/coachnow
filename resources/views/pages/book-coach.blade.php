@@ -114,9 +114,9 @@
             <div class="book-repeat__row">
               <label for="bookRepeatWeeks">For</label>
               <select id="bookRepeatWeeks">
-                <option value="4">4 weeks</option>
-                <option value="8">8 weeks</option>
-                <option value="12">12 weeks</option>
+                @for ($weeks = 2; $weeks <= 12; $weeks++)
+                  <option value="{{ $weeks }}" @selected($weeks === 4)>{{ $weeks }} weeks</option>
+                @endfor
               </select>
               <button type="button" class="book-btn book-btn--small" id="bookRepeatAdd">Add weekly sessions</button>
             </div>

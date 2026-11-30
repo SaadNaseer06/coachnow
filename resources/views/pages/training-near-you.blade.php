@@ -129,12 +129,12 @@
           @if ($geocodeFailed)
             Couldn’t find that location — try a city or ZIP, or use your current location.
           @elseif ($searchOrigin)
-            Showing opportunities within {{ $radius }} miles of {{ $searchOrigin['label'] ?? 'your search' }} · next 7 days
+            Showing opportunities within {{ $radius }} miles of {{ $searchOrigin['label'] ?? 'your search' }} · next 8 weeks
             <button type="button" class="tny-reset-link" id="tnyClearLocationStatus" data-tny-clear-location>
               Clear location · show all areas
             </button>
           @else
-            Showing the next 7 days. Add a location or use the locate icon to sort by distance.
+            Showing the next 8 weeks. Add a location or use the locate icon to sort by distance.
           @endif
         </p>
       </form>
@@ -199,7 +199,7 @@
           <div class="tny-empty">
             No open group sessions
             @if ($searchOrigin) within {{ $radius }} miles @endif
-            in the next 7 days.
+            in the next 8 weeks.
             @if ($searchOrigin && $radius < 20) Try a wider radius. @endif
             @if ($searchOrigin)
               <button type="button" class="tny-reset-link tny-reset-link--block" data-tny-clear-location>
@@ -397,7 +397,7 @@
         if (statusEl) statusEl.textContent = 'Finding sessions near you…';
         locate({
           onFail: () => {
-            if (statusEl) statusEl.textContent = 'Showing the next 7 days. Add a location or tap “Use my location” to see sessions near you.';
+            if (statusEl) statusEl.textContent = 'Showing the next 8 weeks. Add a location or tap “Use my location” to see sessions near you.';
           },
         });
       };
