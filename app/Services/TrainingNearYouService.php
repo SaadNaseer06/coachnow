@@ -117,20 +117,15 @@ class TrainingNearYouService
     }
 
     /**
-     * Open marketplace session requests a coach can accept near their primary park.
+     * Open marketplace session requests a coach can accept near their primary park or town.
      *
      * @return list<array<string, mixed>>
      */
     public function coachOpportunities(Coach $coach, int $radiusMiles = 20, int $limit = 5): array
     {
-        $coach->loadMissing('location');
-        $origin = null;
-        if ($coach->location?->hasCoordinates()) {
-            $origin = [
-                'lat' => (float) $coach->location->latitude,
-                'lng' => (float) $coach->location->longitude,
-            ];
-        }
+        $coach->loadMissing(['location', 'towns']);
+        // Primary park, else the coach's first town.
+        $origin = $coach->originPoint();
 
         $from = now()->startOfDay();
         $to = now()->addDays(14)->endOfDay();

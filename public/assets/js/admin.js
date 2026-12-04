@@ -36,6 +36,12 @@
         if (form) form.setAttribute('action', btn.getAttribute('data-delete-url') || '');
         if (nameEl) nameEl.textContent = btn.getAttribute('data-delete-name') || 'this location';
       }
+      if (modalId === 'deleteTownModal') {
+        const form = document.getElementById('deleteTownForm');
+        const nameEl = document.getElementById('deleteTownName');
+        if (form) form.setAttribute('action', btn.getAttribute('data-delete-url') || '');
+        if (nameEl) nameEl.textContent = btn.getAttribute('data-delete-name') || 'this town';
+      }
       openModal(modalId);
     });
   });

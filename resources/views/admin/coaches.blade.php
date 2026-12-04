@@ -2,7 +2,7 @@
 
 @section('title', 'Coaches · Admin')
 @section('page_title', 'Coaches')
-@section('page_subtitle', 'Approve, edit, and assign coaches to park locations')
+@section('page_subtitle', 'Approve, edit, and assign coaches to towns')
 
 @section('topbar_actions')
   <button type="button" class="admin-btn admin-btn-primary" data-admin-modal-open="addCoachModal">+ Add Coach</button>
@@ -47,12 +47,12 @@
       <option value="rejected" @selected(($filters['approval'] ?? '') === 'rejected')>Rejected</option>
       <option value="none" @selected(($filters['approval'] ?? '') === 'none')>No badge yet</option>
     </select>
-    <select class="admin-select" name="location_id">
-      <option value="">All locations</option>
-      @foreach ($locations as $location)
-        <option value="{{ $location->id }}" @selected((string) ($filters['location_id'] ?? '') === (string) $location->id)>{{ $location->name }}</option>
+    <select class="admin-select" name="town_id">
+      <option value="">All towns</option>
+      @foreach ($towns as $town)
+        <option value="{{ $town->id }}" @selected((string) ($filters['town_id'] ?? '') === (string) $town->id)>{{ $town->name }}</option>
       @endforeach
-      <option value="none" @selected(($filters['location_id'] ?? '') === 'none')>No location</option>
+      <option value="none" @selected(($filters['town_id'] ?? '') === 'none')>No town</option>
     </select>
   </form>
   <div class="flex items-center gap-3">
@@ -69,7 +69,7 @@
       <thead>
         <tr>
           <th>Coach</th>
-          <th>Location</th>
+          <th>Towns</th>
           <th>Specialty</th>
           <th>Plan</th>
           <th>Trust</th>
@@ -87,7 +87,7 @@
               'pending' => 'admin-badge-amber',
               default => 'admin-badge-zinc',
             };
-            $locationName = $coach->location?->name ?? '';
+            $locationName = implode(', ', $coach->townNames());
           @endphp
           <tr>
             <td>
@@ -214,15 +214,20 @@
             <span>Mobile phone</span>
             <input class="admin-input" type="tel" name="phone" value="{{ old('phone', $coach->user?->phone) }}" maxlength="40" placeholder="(951) 555-0100">
           </label>
-          <label class="admin-field">
-            <span>Location</span>
-            <select class="admin-select" name="location_id" required>
-              <option value="">Select park…</option>
-              @foreach ($locations as $location)
-                <option value="{{ $location->id }}" @selected((string) old('location_id', $coach->location_id) === (string) $location->id)>{{ $location->name }}</option>
+          @php
+            $editTowns = collect(old('towns', $coach->towns->pluck('id')->all()))->map(fn ($id) => (int) $id);
+          @endphp
+          <div class="admin-field admin-field--full">
+            <span>Towns</span>
+            <div class="coach-multi-check">
+              @foreach ($towns as $town)
+                <label class="coach-multi-check__item">
+                  <input type="checkbox" name="towns[]" value="{{ $town->id }}" @checked($editTowns->contains($town->id))>
+                  <span>{{ $town->name }}</span>
+                </label>
               @endforeach
-            </select>
-          </label>
+            </div>
+          </div>
           <label class="admin-field">
             <span>Sport</span>
             <select class="admin-select" name="sport" required>
@@ -389,15 +394,20 @@
           <span>Password</span>
           <input class="admin-input" type="password" name="password" required minlength="8" placeholder="Min. 8 characters">
         </label>
-        <label class="admin-field">
-          <span>Location</span>
-          <select class="admin-select" name="location_id" required>
-            <option value="">Select park…</option>
-            @foreach ($locations as $location)
-              <option value="{{ $location->id }}" @selected((string) old('location_id') === (string) $location->id)>{{ $location->name }}</option>
+        @php
+          $newTowns = collect(old('towns', []))->map(fn ($id) => (int) $id);
+        @endphp
+        <div class="admin-field admin-field--full">
+          <span>Towns</span>
+          <div class="coach-multi-check">
+            @foreach ($towns as $town)
+              <label class="coach-multi-check__item">
+                <input type="checkbox" name="towns[]" value="{{ $town->id }}" @checked($newTowns->contains($town->id))>
+                <span>{{ $town->name }}</span>
+              </label>
             @endforeach
-          </select>
-        </label>
+          </div>
+        </div>
         <label class="admin-field">
           <span>Sport</span>
           <select class="admin-select" name="sport" required>

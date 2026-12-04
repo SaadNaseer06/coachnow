@@ -85,8 +85,14 @@
                       id="locationInput"
                       name="location"
                       value="{{ $filters['location'] }}"
-                      placeholder="City or ZIP"
+                      placeholder="Town, city or ZIP"
+                      list="townOptions"
                       autocomplete="off">
+                    <datalist id="townOptions">
+                      @foreach ($townNames ?? [] as $townName)
+                        <option value="{{ $townName }}"></option>
+                      @endforeach
+                    </datalist>
                     <button type="button" id="useLocationBtn" class="coach-search-bar__locate" title="Use my location" aria-label="Use my location">
                       <svg class="coach-search-bar__locate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <circle cx="12" cy="12" r="3"></circle>

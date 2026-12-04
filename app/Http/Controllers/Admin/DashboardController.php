@@ -11,6 +11,7 @@ use App\Models\ContactMessage;
 use App\Models\Location;
 use App\Models\SessionRequest;
 use App\Models\SessionRequestPlayer;
+use App\Models\Town;
 use App\Models\User;
 use App\Services\AppMailer;
 use App\Services\NominatimGeocoder;
@@ -52,7 +53,7 @@ class DashboardController extends Controller
             ->get();
 
         $pendingCoaches = Coach::query()
-            ->with(['user', 'location'])
+            ->with(['user', 'location', 'towns'])
             ->where('status', 'pending')
             ->orderByDesc('created_at')
             ->limit(5)
@@ -84,10 +85,10 @@ class DashboardController extends Controller
         $status = (string) $request->query('status', '');
         $plan = (string) $request->query('plan', '');
         $approval = (string) $request->query('approval', '');
-        $locationId = $request->query('location_id');
+        $townId = $request->query('town_id');
 
         $coaches = Coach::query()
-            ->with(['user', 'location'])
+            ->with(['user', 'location', 'towns'])
             ->withCount([
                 'bookings as upcoming_bookings_count' => fn ($q) => $q->upcoming(),
                 'requestedSessions as open_request_count' => fn ($q) => $q->where('status', 'open'),
@@ -102,8 +103,8 @@ class DashboardController extends Controller
             ->when(in_array($status, ['pending', 'active', 'paused'], true), fn ($query) => $query->where('status', $status))
             ->when(in_array($plan, array_keys(Coach::PLANS), true), fn ($query) => $query->where('plan', $plan))
             ->when(in_array($approval, ['none', 'flagged', 'approved', 'rejected'], true), fn ($query) => $query->where('approval_status', $approval))
-            ->when($locationId === 'none', fn ($query) => $query->whereNull('location_id'))
-            ->when(is_numeric($locationId), fn ($query) => $query->where('location_id', (int) $locationId))
+            ->when($townId === 'none', fn ($query) => $query->whereDoesntHave('towns'))
+            ->when(is_numeric($townId), fn ($query) => $query->whereHas('towns', fn ($t) => $t->where('towns.id', (int) $townId)))
             ->orderByRaw("CASE approval_status WHEN 'flagged' THEN 0 WHEN 'none' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END")
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->orderByDesc('created_at')
@@ -117,19 +118,19 @@ class DashboardController extends Controller
             return $coach;
         });
 
-        $locations = Location::query()->orderBy('name')->get(['id', 'name']);
+        $towns = Town::query()->ordered()->get(['id', 'name']);
         $flaggedCount = Coach::query()->where('approval_status', 'flagged')->count();
 
         return view('admin.coaches', [
             'coaches' => $coaches,
-            'locations' => $locations,
+            'towns' => $towns,
             'flaggedCount' => $flaggedCount,
             'filters' => [
                 'q' => $search,
                 'status' => $status,
                 'plan' => $plan,
                 'approval' => $approval,
-                'location_id' => $locationId,
+                'town_id' => $townId,
             ],
         ]);
     }
@@ -141,7 +142,8 @@ class DashboardController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:40', new PhoneNumber],
             'password' => ['required', Password::min(8)],
-            'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'towns' => ['required', 'array', 'min:1'],
+            'towns.*' => ['integer', 'exists:towns,id'],
             'sport' => ['required', 'string', Rule::in(User::SPORTS)],
             'specialty' => ['required', 'string', Rule::in(Coach::SPECIALTIES)],
             'ages' => ['nullable', 'string', 'max:80'],
@@ -165,9 +167,8 @@ class DashboardController extends Controller
                 ? $data['name']
                 : 'Coach '.Str::of($data['name'])->before(' ')->toString();
 
-            Coach::query()->create([
+            $coach = Coach::query()->create([
                 'user_id' => $user->id,
-                'location_id' => $data['location_id'],
                 'display_name' => $displayName,
                 'sport' => $data['sport'],
                 'specialty' => $data['specialty'],
@@ -180,6 +181,7 @@ class DashboardController extends Controller
                 'reviews_count' => 0,
                 'photo_path' => 'assets/Rectangle 8.png',
             ]);
+            $coach->towns()->sync(array_map('intval', $data['towns']));
         });
 
         return redirect()
@@ -192,7 +194,8 @@ class DashboardController extends Controller
         $data = $request->validate([
             'display_name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40', new PhoneNumber],
-            'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'towns' => ['required', 'array', 'min:1'],
+            'towns.*' => ['integer', 'exists:towns,id'],
             'sport' => ['required', 'string', Rule::in(User::SPORTS)],
             'specialty' => ['required', 'string', Rule::in(Coach::SPECIALTIES)],
             'ages' => ['nullable', 'string', 'max:80'],
@@ -211,7 +214,7 @@ class DashboardController extends Controller
             'background_check_date.required_if' => 'Add the date the provider checked this coach.',
         ]);
 
-        $payload = collect($data)->except(['status', 'verified', 'phone'])->all();
+        $payload = collect($data)->except(['status', 'verified', 'phone', 'towns'])->all();
 
         if ($data['approval_status'] === 'approved') {
             $payload['approved_at'] = $coach->approved_at ?? now();
@@ -227,6 +230,7 @@ class DashboardController extends Controller
         }
 
         $coach->update($payload);
+        $coach->towns()->sync(array_map('intval', $data['towns']));
         $coach->user?->update(array_filter([
             'sport' => $data['sport'],
             'phone' => $data['phone'] ?? null,
@@ -423,6 +427,7 @@ class DashboardController extends Controller
             ->withQueryString();
 
         return view('admin.locations', [
+            'towns' => Town::query()->ordered()->with(['coaches' => fn ($q) => $q->orderBy('display_name')])->get(),
             'locations' => $locations,
             'totalParks' => Location::query()->count(),
             'assignedCoaches' => Coach::query()->whereNotNull('location_id')->count(),
@@ -468,6 +473,59 @@ class DashboardController extends Controller
         return redirect()
             ->route('admin.locations')
             ->with('success', $message);
+    }
+
+    /** A town families can pick on the home page and Find a Coach; coaches tick it on their profile. */
+    public function storeTown(Request $request, NominatimGeocoder $geocoder): RedirectResponse
+    {
+        // "Lake Elsinore, CA" and "lake  elsinore" both save as "Lake Elsinore".
+        $name = preg_replace('/\s+/', ' ', trim((string) $request->input('town_name')));
+        $name = preg_replace('/,\s*(ca|california)$/i', '', (string) $name);
+        $name = trim((string) $name);
+        if ($name === Str::lower($name) || $name === Str::upper($name)) {
+            $name = Str::title($name);
+        }
+        $request->merge(['town_name' => $name]);
+
+        $data = $request->validateWithBag('town', [
+            'town_name' => ['required', 'string', 'max:80', Rule::unique('towns', 'name')],
+        ], [
+            'town_name.required' => 'Enter the town or city name.',
+            'town_name.unique' => 'That town is already on the list.',
+        ]);
+
+        $coords = null;
+        try {
+            $coords = $geocoder->geocode($data['town_name'].', CA');
+        } catch (\Throwable) {
+            // Without coordinates the town still works; only distance sorting skips it.
+        }
+
+        Town::query()->create([
+            'name' => $data['town_name'],
+            'slug' => Town::uniqueSlug($data['town_name']),
+            'latitude' => $coords['lat'] ?? null,
+            'longitude' => $coords['lng'] ?? null,
+            'sort_order' => (int) Town::query()->max('sort_order') + 1,
+        ]);
+
+        return redirect()
+            ->route('admin.locations')
+            ->with('success', "{$data['town_name']} was added. Coaches can now choose it on their profile.");
+    }
+
+    public function destroyTown(Town $town): RedirectResponse
+    {
+        $name = $town->name;
+        $coachCount = $town->coaches()->count();
+        $town->delete();
+
+        $message = "{$name} was removed from the town list.";
+        if ($coachCount > 0) {
+            $message .= ' '.$coachCount.' '.Str::plural('coach', $coachCount).' no longer '.($coachCount === 1 ? 'lists' : 'list').' it.';
+        }
+
+        return redirect()->route('admin.locations')->with('success', $message);
     }
 
     public function destroyLocation(Location $location): RedirectResponse

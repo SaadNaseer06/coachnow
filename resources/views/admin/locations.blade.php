@@ -2,10 +2,10 @@
 
 @section('title', 'Locations · Admin')
 @section('page_title', 'Locations')
-@section('page_subtitle', 'Park locations shown on the homepage and search')
+@section('page_subtitle', 'Towns families choose from, and the parks coaches train at')
 
 @section('topbar_actions')
-  <button type="button" class="admin-btn admin-btn-primary" data-admin-modal-open="addLocationModal">+ Add Location</button>
+  <button type="button" class="admin-btn admin-btn-primary" data-admin-modal-open="addLocationModal">+ Add Park</button>
 @endsection
 
 @section('content')
@@ -25,6 +25,63 @@
   </div>
 @endif
 
+<div class="admin-card" id="towns" style="margin-bottom: 24px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:20px 20px 4px;">
+    <div>
+      <h2 style="font-size:17px;font-weight:600;color:#191615;margin:0;">Towns</h2>
+      <p style="font-size:13px;color:#71717a;margin:4px 0 0;">Families pick a town on the home page and Find a Coach. Coaches tick the towns they cover on their profile.</p>
+    </div>
+    <form method="POST" action="{{ route('admin.towns.store') }}" style="display:flex;gap:8px;align-items:center;">
+      @csrf
+      <label for="townNameInput" class="sr-only">Town or city name</label>
+      <input id="townNameInput" class="admin-input" type="text" name="town_name" value="{{ old('town_name') }}" required maxlength="80" placeholder="e.g. Canyon Lake" style="min-width:200px;">
+      <button type="submit" class="admin-btn admin-btn-primary" data-loading-text="Adding…">Add town</button>
+    </form>
+  </div>
+  @if ($errors->town->any())
+    <p class="admin-alert__list" role="alert" style="color:#b91c1c;font-size:13px;padding:8px 20px 0;margin:0;">{{ $errors->town->first() }}</p>
+  @endif
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Town</th>
+          <th>Coaches</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse ($towns as $town)
+          <tr>
+            <td><strong>{{ $town->name }}</strong></td>
+            <td>
+              @if ($town->coaches->isEmpty())
+                <span class="text-zinc-500">None yet</span>
+              @else
+                {{ $town->coaches->pluck('display_name')->map(fn ($n) => str_replace('Coach ', '', $n))->implode(' · ') }}
+              @endif
+            </td>
+            <td class="whitespace-nowrap">
+              <button
+                type="button"
+                class="admin-btn admin-btn-ghost admin-btn-sm admin-btn-danger"
+                data-admin-modal-open="deleteTownModal"
+                data-delete-url="{{ route('admin.towns.destroy', $town) }}"
+                data-delete-name="{{ $town->name }}"
+              >Remove</button>
+            </td>
+          </tr>
+        @empty
+          <tr>
+            <td colspan="3" class="text-center text-zinc-500 py-8">No towns yet. Add the first one above.</td>
+          </tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 style="font-size:17px;font-weight:600;color:#191615;margin:0 0 12px;">Parks</h2>
 <div class="admin-kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
   <article class="admin-kpi">
     <div class="admin-kpi-label">Total Parks</div>
@@ -97,7 +154,7 @@
           </tr>
         @empty
           <tr>
-            <td colspan="6" class="text-center text-zinc-500 py-8">No locations yet.</td>
+            <td colspan="6" class="text-center text-zinc-500 py-8">No parks yet.</td>
           </tr>
         @endforelse
       </tbody>
@@ -111,7 +168,7 @@
   <div class="admin-modal__panel" role="dialog" aria-modal="true" aria-labelledby="addLocationTitle">
     <div class="admin-modal__header">
       <div>
-        <h2 id="addLocationTitle">Add Location</h2>
+        <h2 id="addLocationTitle">Add Park</h2>
         <p>Create a park shown on the homepage and Find a Coach.</p>
       </div>
       <button type="button" class="admin-modal__close" data-admin-modal-close aria-label="Close">&times;</button>
@@ -142,6 +199,35 @@
       <div class="admin-modal__footer">
         <button type="button" class="admin-btn admin-btn-ghost" data-admin-modal-close>Cancel</button>
         <button type="submit" class="admin-btn admin-btn-primary" data-loading-text="Saving…">Save Location</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="admin-modal" id="deleteTownModal" aria-hidden="true">
+  <div class="admin-modal__backdrop" data-admin-modal-close></div>
+  <div class="admin-modal__panel admin-modal__panel--sm" role="dialog" aria-modal="true" aria-labelledby="deleteTownTitle">
+    <div class="admin-modal__header">
+      <div>
+        <h2 id="deleteTownTitle">Remove town</h2>
+        <p>Families won’t see this town on the home page or Find a Coach.</p>
+      </div>
+      <button type="button" class="admin-modal__close" data-admin-modal-close aria-label="Close">&times;</button>
+    </div>
+    <form method="POST" action="" id="deleteTownForm" class="admin-modal__body">
+      @csrf
+      @method('DELETE')
+      <div class="admin-confirm">
+        <span class="admin-confirm__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </span>
+        <p class="admin-confirm__text">
+          Remove <strong id="deleteTownName">this town</strong>? Coaches who cover it keep their other towns. Sessions and bookings aren’t affected.
+        </p>
+      </div>
+      <div class="admin-modal__footer">
+        <button type="button" class="admin-btn admin-btn-ghost" data-admin-modal-close>Cancel</button>
+        <button type="submit" class="admin-btn admin-btn-primary admin-btn-danger-solid" data-loading-text="Removing…">Remove town</button>
       </div>
     </form>
   </div>

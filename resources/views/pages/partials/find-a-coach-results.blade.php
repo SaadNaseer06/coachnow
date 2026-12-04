@@ -13,7 +13,16 @@
 
 <div id="resultsHeader" class="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
   <div>
-    @if (!empty($searchOrigin))
+    @if (!empty($townFilter))
+      <h2 class="text-xl sm:text-2xl font-semibold text-white">Coaches in {{ $townFilter->name }}</h2>
+      <p class="mt-1.5 text-sm text-zinc-400">
+        @if (($coaches ?? null) instanceof \Illuminate\Contracts\Pagination\Paginator && $coaches->total() > 0)
+          Showing {{ $coaches->firstItem() }}–{{ $coaches->lastItem() }} of {{ $coaches->total() }} {{ \Illuminate\Support\Str::plural('coach', $coaches->total()) }} who train in {{ $townFilter->name }}
+        @else
+          No coaches listed in {{ $townFilter->name }} yet
+        @endif
+      </p>
+    @elseif (!empty($searchOrigin))
       <h2 class="text-xl sm:text-2xl font-semibold text-white">
         Coaches near {{ $searchOrigin['label'] }}
       </h2>
@@ -87,11 +96,10 @@
     @php
       $distance = $coach->computed_distance_miles ?? null;
       $photo = $coach->photoUrl();
+      $townLabel = $coach->townLabel();
       $distanceLabel = $distance !== null
-        ? number_format((float) $distance, 1).' miles away'.($coach->location ? ' · '.$coach->location->name : '')
-        : ($coach->location
-          ? trim(($coach->location->area ?: '').($coach->location->name ? ' · '.$coach->location->name : ''))
-          : 'Location TBD');
+        ? number_format((float) $distance, 1).' miles away'.($townLabel !== '' ? ' · '.$townLabel : '')
+        : ($townLabel !== '' ? $townLabel : 'Location TBD');
     @endphp
     <article
       class="coach-result grid grid-cols-1 md:grid-cols-[250px_minmax(0,1fr)_135px] gap-5 items-center rounded-[18px] bg-[#141618] border border-white/10 p-4 lg:p-5">
@@ -167,7 +175,9 @@
   @empty
     <div class="rounded-[18px] border border-white/10 bg-[#141618] p-10 text-center">
       <h2 class="text-lg font-semibold text-white">
-        @if (!empty($geocodeFailed))
+        @if (!empty($townFilter))
+          No coaches in {{ $townFilter->name }} yet
+        @elseif (!empty($geocodeFailed))
           No coaches for that search
         @elseif (!empty($missingCoords))
           Nearby search isn’t ready for these parks yet
@@ -180,7 +190,9 @@
         @endif
       </h2>
       <p class="mt-2 text-sm text-zinc-400">
-        @if (!empty($missingCoords))
+        @if (!empty($townFilter))
+          Try a nearby town, or reset your search to see all coaches.
+        @elseif (!empty($missingCoords))
           Try searching by city or ZIP (for example Temecula, CA). Near me will work once park coordinates are set.
         @elseif (!empty($beyondRadius) && !empty($nearestDistance))
           Nearest coach is about {{ number_format((float) $nearestDistance, 0) }} miles away — try a different city or clear filters.

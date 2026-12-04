@@ -971,56 +971,46 @@
 })();
 
 (() => {
-  const LOCATIONS = Array.isArray(window.COACHNOW_LOCATIONS)
-    ? window.COACHNOW_LOCATIONS
-    : [];
+  // Find Local Coaches: one card per town; choosing a town lists the coaches who cover it.
+  const TOWNS = Array.isArray(window.COACHNOW_TOWNS) ? window.COACHNOW_TOWNS : [];
 
   const grid = document.getElementById('locationsGrid');
-  const locationsView = document.getElementById('locationsView');
+  const townsView = document.getElementById('locationsView');
   const coachesView = document.getElementById('locationCoachesView');
   const coachesGrid = document.getElementById('locationCoachesGrid');
-  const distanceRange = document.getElementById('homeDistanceRange');
-  const distanceValue = document.getElementById('homeDistanceValue');
   const backBtn = document.getElementById('backToLocations');
   const selectedTitle = document.getElementById('selectedLocationTitle');
   const selectedMeta = document.getElementById('selectedLocationMeta');
 
-  if (!grid || !locationsView || !coachesView || !coachesGrid) return;
+  if (!grid || !townsView || !coachesView || !coachesGrid) return;
 
-  const updateDistanceFill = () => {
-    if (!distanceRange) return;
-    const min = Number(distanceRange.min) || 1;
-    const max = Number(distanceRange.max) || 50;
-    const val = Number(distanceRange.value) || max;
-    const pct = ((val - min) / (max - min)) * 100;
-    distanceRange.style.background =
-      `linear-gradient(90deg, #da020c 0%, #da020c ${pct}%, #e4e4e7 ${pct}%, #e4e4e7 100%)`;
-    if (distanceValue) {
-      distanceValue.textContent = val >= 50 ? 'Within 50 miles' : `Within ${val} mile${val === 1 ? '' : 's'}`;
-    }
-  };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+
+  const coachCount = (n) => (n > 0 ? `${n} coach${n === 1 ? '' : 'es'} available` : 'Coaches coming soon');
 
   const coachCardHTML = (coach) => `
     <article class="bg-white rounded-[18px] overflow-hidden border border-zinc-200/80 shadow-[0_5px_18px_rgba(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] transition-all duration-300">
       <div class="relative h-[210px] overflow-hidden bg-zinc-200">
-        <img src="${coach.image}" alt="${coach.name}" class="w-full h-full object-cover object-center">
+        <img src="${esc(coach.image)}" alt="${esc(coach.name)}" class="w-full h-full object-cover object-center">
         <div class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-[8px] bg-white px-3 py-2 shadow-sm text-[12px] font-semibold text-zinc-900">
           <svg class="w-4 h-4 text-brand-red fill-brand-red" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          ${coach.rating} <span class="text-zinc-400 font-normal">(${coach.reviews})</span>
+          ${esc(coach.rating)} <span class="text-zinc-400 font-normal">(${esc(coach.reviews)})</span>
         </div>
       </div>
       <div class="p-5">
-        <h3 class="text-[18px] font-semibold text-[#191615] leading-tight">${coach.name}</h3>
-        <p class="text-[12px] text-zinc-500 mt-1.5 mb-4 font-light">${coach.specialty}</p>
+        <h3 class="text-[18px] font-semibold text-[#191615] leading-tight">${esc(coach.name)}</h3>
+        <p class="text-[12px] text-zinc-500 mt-1.5 mb-4 font-light">${esc(coach.specialty)}</p>
         <div class="flex items-center gap-2.5 text-[12px] text-zinc-500 mb-4">
           <svg class="w-4 h-4 text-zinc-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>${coach.ages}</span>
+          <span>${esc(coach.ages)}</span>
         </div>
         <div class="flex items-baseline gap-1.5 mb-4">
-          <span class="text-brand-red font-bold text-[20px]">$${coach.price}</span>
+          <span class="text-brand-red font-bold text-[20px]">$${esc(coach.price)}</span>
           <span class="text-[11px] text-zinc-400">/ Session</span>
         </div>
-        <a href="${coach.profileUrl || `/coaches/${coach.id}`}" class="w-full h-11 rounded-[10px] border border-zinc-400 bg-white text-[#191615] hover:bg-brand-red hover:border-brand-red hover:text-white inline-flex items-center justify-center gap-2.5 text-[12px] font-medium transition-all duration-200">
+        <a href="${esc(coach.profileUrl || `/coaches/${coach.id}`)}" class="w-full h-11 rounded-[10px] border border-zinc-400 bg-white text-[#191615] hover:bg-brand-red hover:border-brand-red hover:text-white inline-flex items-center justify-center gap-2.5 text-[12px] font-medium transition-all duration-200">
           View Profile
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
         </a>
@@ -1028,73 +1018,54 @@
     </article>
   `;
 
-  const locationCardHTML = (loc) => `
-    <button type="button" class="location-card bg-white rounded-[18px] overflow-hidden border border-zinc-200/80 shadow-[0_5px_18px_rgba(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] transition-all duration-300" data-location-id="${loc.id}">
-      <div class="relative h-[180px] overflow-hidden bg-zinc-200">
-        <img src="${loc.image}" alt="${loc.name}" class="w-full h-full object-cover object-center">
-        <div class="absolute top-3 right-3 inline-flex items-center rounded-[8px] bg-white px-3 py-1.5 shadow-sm text-[12px] font-semibold text-brand-red">
-          ${loc.distance} mi
-        </div>
-      </div>
-      <div class="p-5 text-left">
-        <h3 class="text-[18px] font-semibold text-[#191615] leading-tight">${loc.name}</h3>
-        <p class="text-[12px] text-zinc-500 mt-1.5 mb-4 font-light">${loc.area}</p>
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-[12px] text-zinc-600">${loc.coaches.length} coach${loc.coaches.length === 1 ? '' : 'es'} available</span>
-          <span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-red">
-            View coaches
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-          </span>
-        </div>
-      </div>
+  const townCardHTML = (town) => `
+    <button type="button" class="town-card group bg-white rounded-[18px] border border-zinc-200/80 shadow-[0_5px_18px_rgba(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] hover:border-brand-red/40 transition-all duration-300 p-5 text-left flex items-center gap-4" data-town-id="${esc(town.id)}">
+      <span class="w-11 h-11 rounded-full bg-brand-red/10 text-brand-red inline-flex items-center justify-center shrink-0" aria-hidden="true">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-[17px] font-semibold text-[#191615] leading-tight">${esc(town.name)}</span>
+        <span class="block text-[12px] text-zinc-500 mt-1">${coachCount(town.coaches.length)}${town.distance != null ? ` · ${Number(town.distance).toFixed(1)} mi` : ''}</span>
+      </span>
+      <svg class="w-4 h-4 text-zinc-400 group-hover:text-brand-red shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
     </button>
   `;
 
-  const showLocations = () => {
-    const maxDist = distanceRange ? Number(distanceRange.value) : 50;
-    const visible = LOCATIONS.filter((loc) => loc.distance <= maxDist);
-    grid.innerHTML = visible.length
-      ? visible.map(locationCardHTML).join('')
-      : `<p class="col-span-full text-center text-sm text-zinc-500 py-10">No parks within this distance. Try increasing the range.</p>`;
-    locationsView.classList.remove('hidden');
+  const showTowns = () => {
+    grid.innerHTML = TOWNS.length
+      ? TOWNS.map(townCardHTML).join('')
+      : '<p class="col-span-full text-center text-sm text-zinc-500 py-10">Towns are being set up. <a class="text-brand-red underline" href="/find-a-coach">See all coaches</a>.</p>';
+    townsView.classList.remove('hidden');
     coachesView.classList.add('hidden');
   };
 
-  const showCoaches = (locationId) => {
-    const loc = LOCATIONS.find((l) => l.id === locationId);
-    if (!loc) return;
-    if (selectedTitle) selectedTitle.textContent = loc.name;
-    if (selectedMeta) {
-      selectedMeta.textContent = `${loc.area} · ${loc.distance} miles away · ${loc.coaches.length} coaches`;
-    }
-    coachesGrid.innerHTML = loc.coaches.map(coachCardHTML).join('');
-    locationsView.classList.add('hidden');
+  const showCoaches = (townId) => {
+    const town = TOWNS.find((t) => t.id === townId);
+    if (!town) return;
+    if (selectedTitle) selectedTitle.textContent = `Coaches in ${town.name}`;
+    if (selectedMeta) selectedMeta.textContent = coachCount(town.coaches.length);
+    coachesGrid.innerHTML = town.coaches.length
+      ? town.coaches.map(coachCardHTML).join('')
+      : `<p class="col-span-full text-center text-sm text-zinc-500 py-10">No coaches in ${esc(town.name)} yet. <a class="text-brand-red underline" href="/find-a-coach">See all coaches</a>.</p>`;
+    townsView.classList.add('hidden');
     coachesView.classList.remove('hidden');
     coachesView.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   grid.addEventListener('click', (event) => {
-    const card = event.target.closest('[data-location-id]');
+    const card = event.target.closest('[data-town-id]');
     if (!card) return;
-    showCoaches(card.dataset.locationId);
+    showCoaches(card.dataset.townId);
   });
 
   if (backBtn) {
     backBtn.addEventListener('click', () => {
-      showLocations();
-      locationsView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showTowns();
+      townsView.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 
-  if (distanceRange) {
-    distanceRange.addEventListener('input', () => {
-      updateDistanceFill();
-      showLocations();
-    });
-    updateDistanceFill();
-  }
-
-  showLocations();
+  showTowns();
 })();
 
 (function () {

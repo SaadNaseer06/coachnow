@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Coach;
 use App\Models\Location;
+use App\Models\Town;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -58,7 +59,7 @@ class CoachSeeder extends Seeder
                     ]
                 );
 
-                Coach::query()->updateOrCreate(
+                $coach = Coach::query()->updateOrCreate(
                     ['user_id' => $user->id],
                     [
                         'location_id' => $location->id,
@@ -74,6 +75,12 @@ class CoachSeeder extends Seeder
                         'bio' => $row['name'].' trains local athletes near '.$location->name.'.',
                     ]
                 );
+
+                // Demo coaches cover the town their park is in ("Murrieta, CA" → Murrieta).
+                $town = Town::matching((string) $location->area);
+                if ($town) {
+                    $coach->towns()->syncWithoutDetaching([$town->id]);
+                }
             }
         }
     }

@@ -60,21 +60,24 @@
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                       <circle cx="12" cy="10" r="3"></circle>
                     </svg>
-                    <input type="text" id="locationInput" placeholder="Park, city, or ZIP"
+                    <input type="text" id="locationInput" placeholder="Town, city, or ZIP"
                       autocomplete="off"
                       aria-expanded="false"
                       aria-controls="locationDropdown"
                       class="min-w-0 flex-1 bg-transparent text-zinc-900 text-sm font-medium outline-none placeholder:text-zinc-400">
                   </div>
-                  <div id="locationDropdown" class="hero-dropdown hidden" role="listbox" aria-label="Locations near you">
-                    <div class="hero-dropdown-label">Locations near you</div>
-                    @foreach (($homeLocations ?? []) as $loc)
-                      <button type="button" class="hero-dropdown-item" data-location="{{ $loc['name'] }}" role="option">
+                  <div id="locationDropdown" class="hero-dropdown hidden" role="listbox" aria-label="Towns">
+                    <div class="hero-dropdown-label">Towns</div>
+                    @foreach (($homeTowns ?? []) as $town)
+                      @php $townCoachCount = count($town['coaches'] ?? []); @endphp
+                      <button type="button" class="hero-dropdown-item" data-location="{{ $town['name'] }}" role="option">
                         <span class="hero-dropdown-item-main">
-                          <span class="hero-dropdown-item-title">{{ $loc['name'] }}</span>
-                          <span class="hero-dropdown-item-meta">{{ \Illuminate\Support\Str::before($loc['area'] ?? '', ',') }} · {{ count($loc['coaches'] ?? []) }} coach{{ count($loc['coaches'] ?? []) === 1 ? '' : 'es' }}</span>
+                          <span class="hero-dropdown-item-title">{{ $town['name'] }}</span>
+                          <span class="hero-dropdown-item-meta">{{ $townCoachCount > 0 ? $townCoachCount.' coach'.($townCoachCount === 1 ? '' : 'es') : 'Coaches coming soon' }}</span>
                         </span>
-                        <span class="hero-dropdown-item-dist">{{ number_format((float) ($loc['distance'] ?? 0), 1) }} mi</span>
+                        @if (($town['distance'] ?? null) !== null)
+                          <span class="hero-dropdown-item-dist">{{ number_format((float) $town['distance'], 1) }} mi</span>
+                        @endif
                       </button>
                     @endforeach
                   </div>
@@ -275,37 +278,32 @@
       </div>
     </section>
 
-    <!-- ==================== LOCAL PARK LOCATIONS ==================== -->
+    <!-- ==================== FIND LOCAL COACHES (TOWNS) ==================== -->
     <section id="coaches" class="py-16 lg:py-20 bg-[#f7f7f7]">
       <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16">
 
         <div class="text-center max-w-2xl mx-auto mb-8 lg:mb-10">
           <div class="coaches-badge inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-[11px] lg:text-xs font-semibold uppercase mb-4">
-            EXPLORE LOCAL PARKS
+            FIND LOCAL COACHES
           </div>
           <h2 class="coaches-main-title section-main-title text-[1.95rem] sm:text-[2.3rem] lg:text-[2.65rem] font-medium text-[#191615] tracking-[-0.035em] leading-[1.03]">
-            Find Coaches at Parks<br>Near You
+            Find Coaches<br>in Your Town
           </h2>
           <p class="mt-3 text-[14px] text-zinc-500 font-light max-w-md mx-auto">
-            Pick a park close by, then browse the coaches who train there.
+            Pick your town, then browse the coaches who train there.
           </p>
         </div>
 
-        <!-- Compact distance filter -->
-        <div class="mb-8 max-w-md mx-auto">
-          <div class="flex items-center justify-between gap-3 mb-2">
-            <label for="homeDistanceRange" class="text-[13px] font-medium text-[#191615]">Distance</label>
-            <output id="homeDistanceValue" for="homeDistanceRange" class="text-[13px] font-semibold text-brand-red">Within 50 miles</output>
-          </div>
-          <input id="homeDistanceRange" type="range" min="1" max="50" value="50" step="1"
-            aria-label="Maximum distance in miles"
-            class="home-distance-range w-full">
-        </div>
-
-        <!-- Location cards (default view) -->
+        <!-- Town cards (default view) -->
         <div id="locationsView">
-          <div id="locationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 w-full">
+          <div id="locationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5 w-full">
             <!-- Filled by JS -->
+          </div>
+          <div class="text-center mt-8">
+            <a href="{{ route('find-a-coach') }}" class="inline-flex items-center gap-2 text-[13px] font-medium text-brand-red hover:underline">
+              See all coaches
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
           </div>
         </div>
 
@@ -316,7 +314,7 @@
               <button type="button" id="backToLocations"
                 class="inline-flex items-center gap-2 text-[13px] font-medium text-zinc-600 hover:text-brand-red transition-colors mb-2">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-                All locations
+                All towns
               </button>
               <h3 id="selectedLocationTitle" class="text-[1.5rem] sm:text-[1.75rem] font-semibold text-[#191615] tracking-tight"></h3>
               <p id="selectedLocationMeta" class="text-[13px] text-zinc-500 mt-1"></p>
@@ -726,10 +724,10 @@
 
 @push('scripts')
   <script>
-    window.COACHNOW_LOCATIONS = @json($homeLocations ?? []);
+    window.COACHNOW_TOWNS = @json($homeTowns ?? []);
   </script>
   <script src="{{ asset('assets/js/search-draft.js') }}?v={{ @filemtime(public_path('assets/js/search-draft.js')) ?: time() }}"></script>
-  <script src="{{ asset('assets/js/index.js') }}"></script>
+  <script src="{{ asset('assets/js/index.js') }}?v={{ @filemtime(public_path('assets/js/index.js')) ?: time() }}"></script>
   <script>
     (() => {
       const btn = document.getElementById('homeFeaturedNearMe');

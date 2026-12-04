@@ -642,7 +642,7 @@ class DirectPaymentRequestTest extends TestCase
             ->from('/admin/coaches')
             ->patch(route('admin.coaches.update', $coach), $overrides + [
                 'display_name' => $coach->display_name,
-                'location_id' => $this->park->id,
+                'towns' => [\App\Models\Town::query()->value('id')],
                 'sport' => User::SPORTS[0],
                 'specialty' => Coach::SPECIALTIES[0],
                 'rate' => 40,

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
@@ -225,6 +226,51 @@ class Coach extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    /** Towns this coach serves; families find coaches by town. */
+    public function towns(): BelongsToMany
+    {
+        return $this->belongsToMany(Town::class)->orderBy('towns.sort_order')->orderBy('towns.name');
+    }
+
+    /** @return list<string> */
+    public function townNames(): array
+    {
+        return $this->towns->pluck('name')->values()->all();
+    }
+
+    /** "Temecula · Murrieta", or the primary park's area for a coach not yet placed in a town. */
+    public function townLabel(): string
+    {
+        $names = $this->townNames();
+
+        return $names !== []
+            ? implode(' · ', $names)
+            : (string) ($this->location?->area ?: ($this->location?->name ?: ''));
+    }
+
+    /** Nearest of the coach's towns (or primary park) to a point, for "sorted by distance". */
+    public function distanceMilesFrom(float $lat, float $lng): ?float
+    {
+        $distances = $this->towns
+            ->map(fn (Town $town) => $town->distanceMilesFrom($lat, $lng))
+            ->push($this->location?->distanceMilesFrom($lat, $lng))
+            ->filter(fn ($d) => $d !== null);
+
+        return $distances->isEmpty() ? null : (float) $distances->min();
+    }
+
+    /** Where to measure "near this coach" from: the primary park, else the first town. */
+    public function originPoint(): ?array
+    {
+        if ($this->location?->hasCoordinates()) {
+            return ['lat' => (float) $this->location->latitude, 'lng' => (float) $this->location->longitude];
+        }
+
+        $town = $this->towns->first(fn (Town $t) => $t->hasCoordinates());
+
+        return $town ? ['lat' => (float) $town->latitude, 'lng' => (float) $town->longitude] : null;
     }
 
     public function availabilitySlots(): HasMany
@@ -624,7 +670,7 @@ class Coach extends Model
             && $this->specialtiesList() !== []
             && filled($this->experience)
             && filled($this->ages)
-            && filled($this->location_id)
+            && $this->towns->isNotEmpty()
             && $this->rate !== null;
     }
 
@@ -650,8 +696,8 @@ class Coach extends Model
         if (! filled($this->ages)) {
             $missing[] = 'Ages you train';
         }
-        if (! filled($this->location_id)) {
-            $missing[] = 'Primary park';
+        if ($this->towns->isEmpty()) {
+            $missing[] = 'Towns you coach in';
         }
         if ($this->rate === null) {
             $missing[] = 'Session rate';

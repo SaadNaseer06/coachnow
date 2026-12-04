@@ -194,7 +194,7 @@ class GroupSessionAndContactTest extends TestCase
             'name' => 'Coach New',
             'email' => 'coach-new@example.test',
             'password' => 'password123',
-            'location_id' => $this->park->id,
+            'towns' => [\App\Models\Town::query()->value('id')],
             'sport' => User::SPORTS[0],
             'specialty' => Coach::SPECIALTIES[0],
             'rate' => 40,
@@ -240,7 +240,7 @@ class GroupSessionAndContactTest extends TestCase
             'specialties' => [Coach::SPECIALTIES[0]],
             'experience' => Coach::EXPERIENCE_OPTIONS[0],
             'ages' => 'Ages 8-12',
-            'location_id' => $this->park->id,
+            'towns' => [\App\Models\Town::query()->value('id')],
             'rate' => 40,
         ];
 

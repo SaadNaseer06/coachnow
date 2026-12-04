@@ -9,6 +9,7 @@ use App\Models\CoachAvailabilitySlot;
 use App\Models\CoachPlayerNote;
 use App\Models\CoachTimeBlock;
 use App\Models\Location;
+use App\Models\Town;
 use App\Models\SessionRequest;
 use App\Models\SharedVideo;
 use App\Models\SessionReport;
@@ -1131,11 +1132,11 @@ class CoachController extends Controller
 
     public function profile(): View
     {
-        $coach = $this->currentCoach()->load('location');
+        $coach = $this->currentCoach()->load(['location', 'towns']);
 
         return view('coach.profile', [
             'coach' => $coach,
-            'locations' => Location::query()->where('status', 'live')->orderBy('name')->get(['id', 'name', 'area']),
+            'towns' => Town::query()->ordered()->get(['id', 'name']),
             'experienceOptions' => Coach::EXPERIENCE_OPTIONS,
             'ageOptions' => Coach::AGE_OPTIONS,
             'missingFields' => $coach->missingProfileFields(),
@@ -1181,7 +1182,8 @@ class CoachController extends Controller
             'specialties.*' => ['string', Rule::in(Coach::SPECIALTIES)],
             'experience' => ['required', 'string', Rule::in(Coach::EXPERIENCE_OPTIONS)],
             'ages' => ['required', 'string', 'max:80'],
-            'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'towns' => ['required', 'array', 'min:1'],
+            'towns.*' => ['integer', 'exists:towns,id'],
             'rate' => ['required', 'numeric', 'min:0', 'max:9999'],
             'group_rate' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'max_group_size' => ['nullable', 'integer', 'min:2', 'max:30'],
@@ -1212,7 +1214,8 @@ class CoachController extends Controller
 
         $sports = array_values(array_unique($data['sports']));
         $specialties = array_values(array_unique($data['specialties']));
-        unset($data['sports'], $data['specialties']);
+        $townIds = array_values(array_unique(array_map('intval', $data['towns'])));
+        unset($data['sports'], $data['specialties'], $data['towns']);
 
         if ($request->boolean('remove_photo') && ! $request->hasFile('photo')) {
             $coach->deleteStoredPhoto();
@@ -1251,6 +1254,7 @@ class CoachController extends Controller
         $data['last_active_at'] = now();
 
         $coach->update($data);
+        $coach->towns()->sync($townIds);
         $coach->syncSportsAndSpecialties($sports, $specialties);
         $coach->user?->update(['sport' => $sports[0] ?? $coach->sport, 'phone' => trim($data['phone'])]);
         $coach->refresh();

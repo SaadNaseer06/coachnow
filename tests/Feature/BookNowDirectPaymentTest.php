@@ -414,7 +414,7 @@ class BookNowDirectPaymentTest extends TestCase
         $profile = $this->get('/coach/profile')->assertOk()->assertSee('How families pay you')->assertDontSee('Payouts')->assertDontSee('Set up payouts with Stripe');
         $this->put('/coach/profile', [
             'display_name' => 'Casey Coach', 'phone' => '(951) 555-0199', 'sports' => [User::SPORTS[0]], 'specialties' => [Coach::SPECIALTIES[0]],
-            'experience' => Coach::EXPERIENCE_OPTIONS[0], 'ages' => '8-12', 'location_id' => $this->park->id, 'rate' => 40,
+            'experience' => Coach::EXPERIENCE_OPTIONS[0], 'ages' => '8-12', 'towns' => [\App\Models\Town::query()->value('id')], 'rate' => 40,
             'payment_instructions' => "Zelle casey@example.test\nor cash",
         ])->assertSessionHasNoErrors();
 

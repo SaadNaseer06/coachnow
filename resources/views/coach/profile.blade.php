@@ -205,23 +205,21 @@
       </select>
     </label>
 
-    <label class="admin-field">
-      <span>Primary park</span>
-      <select class="admin-select" name="location_id" required>
-        <option value="">Select park…</option>
-        @foreach ($locations as $location)
-          @php
-            $parkLabel = trim($location->name.($location->area ? ' · '.$location->area : ''));
-            $parkShort = \Illuminate\Support\Str::limit($parkLabel, 56);
-          @endphp
-          <option
-            value="{{ $location->id }}"
-            title="{{ $parkLabel }}"
-            @selected((string) old('location_id', $coach->location_id) === (string) $location->id)
-          >{{ $parkShort }}</option>
+    @php
+      $selectedTowns = collect(old('towns', $coach->towns->pluck('id')->all()))->map(fn ($id) => (int) $id);
+    @endphp
+    <div class="admin-field admin-field--full">
+      <span>Towns you coach in <span style="font-weight:400;color:#6b6560">(select all that apply)</span></span>
+      <div class="coach-multi-check" id="coachFieldTowns">
+        @foreach ($towns as $town)
+          <label class="coach-multi-check__item">
+            <input type="checkbox" name="towns[]" value="{{ $town->id }}" @checked($selectedTowns->contains($town->id))>
+            <span>{{ $town->name }}</span>
+          </label>
         @endforeach
-      </select>
-    </label>
+      </div>
+      <span class="text-[12px] text-zinc-500">Families pick a town to find coaches. You set the exact field or address on each session in My Schedule.</span>
+    </div>
 
     <label class="admin-field">
       <span>Rate ($ / session)</span>

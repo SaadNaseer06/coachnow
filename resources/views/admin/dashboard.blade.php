@@ -145,7 +145,7 @@
         <tr>
           <th>Coach</th>
           <th>Specialty</th>
-          <th>Preferred Park</th>
+          <th>Towns</th>
           <th>Submitted</th>
           <th>Actions</th>
         </tr>
@@ -164,7 +164,7 @@
               </div>
             </td>
             <td>{{ $coach->specialty ?? '—' }}</td>
-            <td>{{ $coach->location?->name ?? '—' }}</td>
+            <td>{{ $coach->townLabel() ?: '—' }}</td>
             <td class="whitespace-nowrap">
               @if ($coach->created_at)
                 <strong class="block text-[12px] text-[#191615] font-medium">{{ $coach->created_at->format('M j, Y') }}</strong>

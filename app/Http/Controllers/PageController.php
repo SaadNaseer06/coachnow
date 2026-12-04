@@ -9,6 +9,7 @@ use App\Models\ContactMessage;
 use App\Models\GroupJoinRequest;
 use App\Models\Location;
 use App\Models\SessionRequest;
+use App\Models\Town;
 use App\Models\SessionReport;
 use App\Models\SharedVideo;
 use App\Models\User;
@@ -29,18 +30,25 @@ class PageController extends Controller
 {
     public function home(Request $request): View
     {
-        $locations = Location::query()
-            ->where('status', 'live')
+        $origin = null;
+        if ($request->filled(['lat', 'lng'])) {
+            $lat = (float) $request->query('lat');
+            $lng = (float) $request->query('lng');
+            if (is_finite($lat) && is_finite($lng) && abs($lat) <= 90 && abs($lng) <= 180) {
+                $origin = ['lat' => $lat, 'lng' => $lng];
+            }
+        }
+
+        // Families pick a town; each card lists the active coaches who cover it.
+        $towns = Town::query()
+            ->ordered()
             ->with(['coaches' => fn ($q) => $q->where('status', 'active')->orderBy('display_name')])
-            ->orderBy('distance_miles')
             ->get()
-            ->map(fn (Location $location) => [
-                'id' => $location->slug,
-                'name' => $location->name,
-                'area' => $location->area,
-                'distance' => (float) $location->distance_miles,
-                'image' => $location->image_path,
-                'coaches' => $location->coaches->map(fn (Coach $coach) => [
+            ->map(fn (Town $town) => [
+                'id' => $town->slug,
+                'name' => $town->name,
+                'distance' => $origin ? $town->distanceMilesFrom($origin['lat'], $origin['lng']) : null,
+                'coaches' => $town->coaches->map(fn (Coach $coach) => [
                     'id' => $coach->publicToken(),
                     'name' => $coach->display_name,
                     'specialty' => $coach->specialty,
@@ -51,17 +59,10 @@ class PageController extends Controller
                     'image' => $coach->photoUrl(),
                     'profileUrl' => route('coach-profile', $coach),
                 ])->values()->all(),
-            ])
-            ->values()
-            ->all();
+            ]);
 
-        $origin = null;
-        if ($request->filled(['lat', 'lng'])) {
-            $lat = (float) $request->query('lat');
-            $lng = (float) $request->query('lng');
-            if (is_finite($lat) && is_finite($lng) && abs($lat) <= 90 && abs($lng) <= 180) {
-                $origin = ['lat' => $lat, 'lng' => $lng];
-            }
+        if ($origin) {
+            $towns = $towns->sortBy(fn (array $town) => $town['distance'] ?? PHP_FLOAT_MAX);
         }
 
         $featuredSessions = app(TrainingNearYouService::class)->featured($origin, 4);
@@ -70,7 +71,7 @@ class PageController extends Controller
         );
 
         return view('pages.home', [
-            'homeLocations' => $locations,
+            'homeTowns' => $towns->values()->all(),
             'featuredSessions' => $featuredSessions,
             'featuredNearYou' => $featuredNearYou,
             'featuredTriedGeo' => $origin !== null,
@@ -167,7 +168,12 @@ class PageController extends Controller
         $radiusExpanded = false;
         $effectiveRadius = null;
 
-        if (is_numeric($originLat) && is_numeric($originLng)) {
+        // "Lake Elsinore" (from a town card or typed) lists the coaches who cover that town.
+        $townFilter = $locationQuery !== '' ? Town::matching($locationQuery) : null;
+
+        if ($townFilter) {
+            $locationQuery = $townFilter->name;
+        } elseif (is_numeric($originLat) && is_numeric($originLng)) {
             $isNearMe = $locationQuery === '' || preg_match('/^(near me|current location)$/i', $locationQuery);
             $searchOrigin = [
                 'lat' => (float) $originLat,
@@ -189,8 +195,9 @@ class PageController extends Controller
         }
 
         $coaches = Coach::query()
-            ->with('location')
+            ->with(['location', 'towns'])
             ->where('status', 'active')
+            ->when($townFilter, fn ($q) => $q->whereHas('towns', fn ($t) => $t->where('towns.id', $townFilter->id)))
             ->get();
 
         if ($searchOrigin) {
@@ -234,13 +241,9 @@ class PageController extends Controller
         }
 
         $ranked = $coaches->map(function (Coach $coach) use ($searchOrigin) {
-            $distance = null;
-            if ($searchOrigin && $coach->location) {
-                $distance = $coach->location->distanceMilesFrom(
-                    $searchOrigin['lat'],
-                    $searchOrigin['lng']
-                );
-            }
+            $distance = $searchOrigin
+                ? $coach->distanceMilesFrom($searchOrigin['lat'], $searchOrigin['lng'])
+                : null;
             $coach->setAttribute('computed_distance_miles', $distance);
 
             return $coach;
@@ -324,6 +327,8 @@ class PageController extends Controller
         $viewData = [
             'coaches' => $paginated,
             'occupancy' => $occupancy,
+            'townFilter' => $townFilter,
+            'townNames' => Town::query()->ordered()->pluck('name')->all(),
             'searchOrigin' => $searchOrigin,
             'effectiveRadius' => $effectiveRadius,
             'radiusExpanded' => $radiusExpanded,
@@ -595,7 +600,7 @@ class PageController extends Controller
 
         abort_unless($coach->status === 'active' || $isOwner, 404);
 
-        $coach->loadMissing(['location', 'availabilitySlots.location']);
+        $coach->loadMissing(['location', 'towns', 'availabilitySlots.location']);
 
         $weeklyAvailability = $coach->availabilitySlots
             ->filter(fn ($slot) => (bool) $slot->is_active)

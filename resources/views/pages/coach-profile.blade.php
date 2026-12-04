@@ -6,11 +6,10 @@
   $rating = number_format((float) $coach->rating, 1);
   $reviews = (int) $coach->reviews_count;
   $photo = $coach->photoUrl();
-  $locationLabel = $coach->location?->area ?: ($coach->location?->name ?: 'Local area');
-  $distanceLabel = $coach->location
-    ? number_format((float) $coach->location->distance_miles, 1).' miles away'
-    : null;
-  $parkName = $coach->location?->name;
+  $townNames = $coach->townNames();
+  $locationLabel = $coach->townLabel() ?: 'Local area';
+  // Fields from the coach's weekly times, e.g. "Sommers Bend", "Crown Valley Park".
+  $fieldNames = collect($weeklyAvailability ?? [])->pluck('location')->filter()->unique('id')->pluck('name')->values();
   $bio = filled($coach->bio)
     ? $coach->bio
     : $name.' is a dedicated'.($coach->sport ? ' '.strtolower($coach->sport) : '').' coach focused on fundamentals, confidence, discipline, and long-term player development.';
@@ -97,9 +96,6 @@
                 <div class="flex items-center gap-2 text-[12px] lg:text-[13px] mb-3">
                   <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 5.7 8 12 8 12s8-6.3 8-12a8 8 0 0 0-8-8Zm0 11.2A3.2 3.2 0 1 1 12 6.8a3.2 3.2 0 0 1 0 6.4Z"></path></svg>
                   <span>{{ $locationLabel }}</span>
-                  @if ($distanceLabel)
-                    <span class="text-white/60">&bull;</span><span>{{ $distanceLabel }}@if ($parkName) &middot; {{ $parkName }}@endif</span>
-                  @endif
                 </div>
 
                 <div class="flex items-baseline gap-1.5 mb-4">
@@ -215,10 +211,14 @@
                 <div class="p-4">
                   <h4 class="flex items-center gap-2 text-[14px] lg:text-[15px] font-semibold text-white mb-3"><img src="{{ asset('assets/Group 20.png') }}" alt="" class="w-4 h-4 object-contain shrink-0">Training Locations</h4>
                   <p class="pl-6 text-[12px] lg:text-[13px] text-zinc-400 leading-[1.8]">
-                    @if ($parkName)
-                      {{ $parkName }} (Primary)<br>
+                    @if ($townNames !== [])
+                      {{ implode(', ', $townNames) }}
+                    @else
+                      {{ $locationLabel }}
                     @endif
-                    {{ $locationLabel }}
+                    @if ($fieldNames->isNotEmpty())
+                      <br><span class="text-zinc-500">Fields:</span> {{ $fieldNames->implode(', ') }}
+                    @endif
                   </p>
                 </div>
                 <div class="p-4">

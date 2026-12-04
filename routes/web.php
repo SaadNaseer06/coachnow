@@ -149,6 +149,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/locations', [DashboardController::class, 'locations'])->name('locations');
     Route::post('/locations', [DashboardController::class, 'storeLocation'])->name('locations.store');
     Route::delete('/locations/{location}', [DashboardController::class, 'destroyLocation'])->name('locations.destroy');
+    Route::post('/towns', [DashboardController::class, 'storeTown'])->name('towns.store');
+    Route::delete('/towns/{town}', [DashboardController::class, 'destroyTown'])->name('towns.destroy');
     Route::get('/athletes', [DashboardController::class, 'athletes'])->name('athletes');
     Route::delete('/athletes/{athlete}', [DashboardController::class, 'destroyAthlete'])->name('athletes.destroy');
     Route::get('/messages', [DashboardController::class, 'messages'])->name('messages');
