@@ -67,6 +67,8 @@
 
   // —— Training type (step 1): decides which slots show and how they book ——
   const services = JSON.parse(root.dataset.services || '[]');
+  // The day the parent picked on the coach's profile, if any.
+  const preferredDate = /^\d{4}-\d{2}-\d{2}$/.test(root.dataset.initialDate || '') ? root.dataset.initialDate : '';
   const servicesEl = $('bookServices');
   const afterService = $('bookAfterService');
   const teamPanel = $('bookTeamPanel');
@@ -183,6 +185,7 @@
       calStatus.textContent = err.message;
     }
     renderCalendar();
+    if (selectedDate) renderTimes();
   }
 
   function renderCalendar() {
@@ -295,7 +298,7 @@
     const list = (byDate[selectedDate] || []).filter(slotVisible);
     if (!list.length) {
       hintEl.hidden = false;
-      hintEl.textContent = 'No open times on this day.';
+      hintEl.textContent = 'No open times on this day. Pick one of the highlighted days.';
       return;
     }
     hintEl.hidden = true;
@@ -858,7 +861,7 @@
     bookingMode = serviceKind() === 'group' && groupRate != null ? 'group' : 'single';
     if (!keepFocus) {
       selected = null;
-      selectedDate = '';
+      selectedDate = preferredDate;
       basket = [];
       recurring = false;
     }
@@ -881,6 +884,11 @@
       const d = new Date(`${focusSlot.date}T12:00:00`);
       startMonth = new Date(d.getFullYear(), d.getMonth(), 1);
     }
+  }
+
+  if (preferredDate && !focusGroupId) {
+    const d = new Date(`${preferredDate}T12:00:00`);
+    startMonth = new Date(d.getFullYear(), d.getMonth(), 1);
   }
 
   const initialService = root.dataset.initialService || (services.length === 1 ? services[0].key : '');

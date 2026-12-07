@@ -54,8 +54,8 @@ class PageController extends Controller
                     'specialty' => $coach->specialty,
                     'ages' => $coach->ages ?? 'All ages',
                     'price' => (int) $coach->rate,
-                    'rating' => number_format((float) $coach->rating, 1),
-                    'reviews' => (int) $coach->reviews_count,
+                    'rating' => $coach->ratingLabel(),
+                    'reviews' => $coach->hasReviews() ? (int) $coach->reviews_count : 0,
                     'image' => $coach->photoUrl(),
                     'profileUrl' => route('coach-profile', $coach),
                 ])->values()->all(),
@@ -225,7 +225,8 @@ class PageController extends Controller
             $coaches = $coaches->filter(fn (Coach $c) => (float) $c->rate <= (float) $maxPrice)->values();
         }
         if ($minRating > 0) {
-            $coaches = $coaches->filter(fn (Coach $c) => (float) $c->rating >= $minRating)->values();
+            // Only real reviews count: new coaches have no rating to filter on.
+            $coaches = $coaches->filter(fn (Coach $c) => $c->hasReviews() && (float) $c->rating >= $minRating)->values();
         }
         if ($experienceFilters !== []) {
             $coaches = $coaches->filter(function (Coach $coach) use ($experienceFilters) {
@@ -299,7 +300,7 @@ class PageController extends Controller
         } else {
             $coaches = $ranked
                 ->sortBy([
-                    ['rating', 'desc'],
+                    fn (Coach $a, Coach $b) => (float) $b->ratingLabel() <=> (float) $a->ratingLabel(),
                     ['display_name', 'asc'],
                 ])
                 ->values();
@@ -650,6 +651,10 @@ class PageController extends Controller
             $services[] = ['key' => 'small-group', 'label' => 'Small Group Training', 'kind' => 'group', 'session_type' => 'Small Group'];
         }
         $requestedService = (string) $request->query('service', '');
+        // A day picked on the coach's profile: the booking screen opens on it.
+        $requestedDate = (string) $request->query('date', '');
+        $initialDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $requestedDate) && strtotime($requestedDate) !== false
+            && $requestedDate >= now()->toDateString() ? $requestedDate : null;
 
         return view('pages.book-coach', [
             'services' => $services,
@@ -657,6 +662,7 @@ class PageController extends Controller
                 ? (collect($services)->firstWhere('kind', 'group')['key'] ?? collect($services)->firstWhere('kind', 'camp')['key'] ?? null)
                 : (collect($services)->contains('key', $requestedService) ? $requestedService : (count($services) === 1 ? $services[0]['key'] : null)),
             'coach' => $coach,
+            'initialDate' => $initialDate,
             'slots' => $slots,
             'availableDates' => $dates,
             'slotsJson' => $slots,

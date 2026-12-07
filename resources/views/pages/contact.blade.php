@@ -39,8 +39,12 @@
               <h3 class="text-[20px] font-medium leading-tight mb-2">Have A Question?</h3>
               <p class="text-[12px] text-white/85 leading-[1.55] mb-6">We're here to help you find the right next step with CoachNow.</p>
               <div class="space-y-4 text-[13px]">
-                <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Phone</div>(782) 444-6566</div>
-                <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Email</div>{{ config('coachnow.admin_email') }}</div>
+                @if (config('coachnow.contact.phone'))
+                <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Phone</div><a href="tel:{{ preg_replace('/[^0-9+]/', '', config('coachnow.contact.phone')) }}">{{ config('coachnow.contact.phone') }}</a></div>
+                @endif
+                @if (config('coachnow.contact.email'))
+                <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Email</div><a href="mailto:{{ config('coachnow.contact.email') }}" class="break-all">{{ config('coachnow.contact.email') }}</a></div>
+                @endif
                 <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Location</div>Murrieta &amp; Temecula, CA</div>
               </div>
             </div>

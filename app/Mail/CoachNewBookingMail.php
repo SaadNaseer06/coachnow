@@ -24,10 +24,11 @@ class CoachNewBookingMail extends Mailable
     public function envelope(): Envelope
     {
         $count = count($this->bookings);
+        $label = BookingConfirmedMail::kindLabel($this->kind, $this->bookings[0]);
         $subject = match ($this->kind) {
             'group_join' => $count.' player'.($count === 1 ? '' : 's').' joined your group session',
             'private_group' => 'New private group booking ('.$count.' players)',
-            default => $count > 1 ? $count.' new 1-on-1 sessions booked' : 'New 1-on-1 booking',
+            default => $count > 1 ? $count.' new sessions booked: '.$label : 'New booking: '.$label,
         };
 
         return new Envelope(subject: $subject.' — '.$this->bookings[0]->session_date?->format('D, M j'));
@@ -42,7 +43,7 @@ class CoachNewBookingMail extends Mailable
             markdown: 'emails.coach-new-booking',
             with: [
                 'first' => $first,
-                'kindLabel' => BookingConfirmedMail::kindLabel($this->kind),
+                'kindLabel' => BookingConfirmedMail::kindLabel($this->kind, $first),
                 'parentName' => $this->parentName,
                 'players' => array_values(array_unique(array_map(fn (Booking $b) => $b->athlete_name, $this->bookings))),
                 // Several dates in one checkout (multi-date or weekly series).

@@ -437,9 +437,16 @@
         if (input) input.value = toISODate(cellDate);
         if (display) {
           display.textContent = formatDisplayDate(cellDate);
-          display.classList.remove("text-zinc-400");
-          display.classList.add("text-zinc-900");
+          display.classList.remove("text-zinc-400", "text-zinc-500");
+          display.classList.add("text-zinc-100");
         }
+        // Book Now opens the booking screen on this day.
+        document.querySelectorAll("[data-book-now]").forEach((link) => {
+          const url = new URL(link.href, window.location.href);
+          if (!url.pathname.includes("/book/")) return;
+          url.searchParams.set("date", toISODate(cellDate));
+          link.href = url.toString();
+        });
         closeCalendar();
       });
 

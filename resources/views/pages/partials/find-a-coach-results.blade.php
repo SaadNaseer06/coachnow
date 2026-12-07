@@ -125,9 +125,13 @@
           </div>
         @endif
         <div class="coach-meta text-white mb-2">
+          @if ($coach->hasReviews())
           <span class="text-amber-400">&#9733;</span>
-          <span class="font-semibold">{{ number_format((float) $coach->rating, 1) }}</span>
-          <span class="text-zinc-400">({{ (int) $coach->reviews_count }} Reviews)</span>
+          <span class="font-semibold">{{ $coach->ratingLabel() }}</span>
+          <span class="text-zinc-400">({{ (int) $coach->reviews_count }} {{ (int) $coach->reviews_count === 1 ? 'Review' : 'Reviews' }})</span>
+          @else
+          <span class="font-semibold">New coach</span>
+          @endif
         </div>
         <div class="coach-meta text-zinc-400 mb-2">
           {{ $coach->specialty }}

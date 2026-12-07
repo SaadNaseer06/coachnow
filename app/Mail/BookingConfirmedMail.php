@@ -39,7 +39,7 @@ class BookingConfirmedMail extends Mailable
             markdown: 'emails.booking-confirmed',
             with: [
                 'first' => $first,
-                'kindLabel' => self::kindLabel($this->kind),
+                'kindLabel' => self::kindLabel($this->kind, $first),
                 'players' => array_values(array_unique(array_map(fn (Booking $b) => $b->athlete_name, $this->bookings))),
                 // Several dates in one checkout (multi-date or weekly series).
                 'sessions' => array_values(array_unique(array_map(fn (Booking $b) => $b->whenLabel(), $this->bookings))),
@@ -54,12 +54,18 @@ class BookingConfirmedMail extends Mailable
         );
     }
 
-    public static function kindLabel(string $kind): string
+    /**
+     * What was booked, in the words the parent picked: "Speed & Agility", "Private training (1-on-1)",
+     * "Small Group (open group)". Used in both the parent's and the coach's email.
+     */
+    public static function kindLabel(string $kind, ?Booking $first = null): string
     {
+        $type = trim((string) ($first?->groupSession?->session_type ?: $first?->session_type));
+
         return match ($kind) {
-            'group_join' => 'Open group session',
+            'group_join' => $type !== '' ? $type.' (open group)' : 'Open group session',
             'private_group' => 'Private group',
-            default => '1-on-1 session',
+            default => $type === '' || $type === 'Private 1-on-1' ? 'Private training (1-on-1)' : $type,
         };
     }
 }

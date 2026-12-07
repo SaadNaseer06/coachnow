@@ -643,14 +643,75 @@ class Coach extends Model
         return max(0, (int) round((float) $this->rate));
     }
 
-    public function groupRate(): int
+    /**
+     * Stars only come from real reviews. Until a coach has some, the site says "New coach"
+     * instead of showing a rating nobody gave.
+     */
+    public function hasReviews(): bool
     {
-        return max(20, (int) round($this->privateRate() * 0.67));
+        return (int) $this->reviews_count > 0 && (float) $this->rating > 0;
     }
 
-    public function teamRate(): int
+    /** "4.8", or null for a coach with no reviews yet. */
+    public function ratingLabel(): ?string
     {
-        return max($this->privateRate(), (int) round($this->privateRate() * 3.3));
+        return $this->hasReviews() ? number_format((float) $this->rating, 1) : null;
+    }
+
+    /** The per-player group price the coach set, or null if they haven't set one. */
+    public function groupRate(): ?int
+    {
+        return $this->offersGroupBooking() ? max(0, (int) round((float) $this->group_rate)) : null;
+    }
+
+    /**
+     * The Services & Pricing cards on the public profile, built only from what the coach set:
+     * the services they ticked, their rate, group rate per player, max group size, and the
+     * lengths of their weekly times. Anything they haven't set is left out, never made up.
+     *
+     * @param  iterable<object{duration_minutes: int|null}>  $weeklyTimes
+     * @return list<array{key: string, kind: string, label: string, blurb: string, price: ?int, unit: string, athletes: ?string, duration: ?string}>
+     */
+    public function publicServiceCards(iterable $weeklyTimes = []): array
+    {
+        $lengths = collect($weeklyTimes)->pluck('duration_minutes')->filter()->map(fn ($m) => (int) $m)->unique()->sort()->values();
+        $duration = match ($lengths->count()) {
+            0 => null,
+            1 => $lengths[0].' min',
+            default => $lengths->first().'–'.$lengths->last().' min',
+        };
+        $maxGroup = max(2, (int) ($this->max_group_size ?? 6));
+
+        return collect($this->bookableServices())->map(function (array $service) use ($duration, $maxGroup) {
+            $card = $service + ['price' => null, 'unit' => '', 'athletes' => null, 'duration' => null];
+
+            return match ($service['kind']) {
+                'group' => array_merge($card, [
+                    'blurb' => 'Small group sessions focused on skill development, teamwork and game awareness.',
+                    'price' => $this->groupRate(),
+                    'unit' => 'per player',
+                    'athletes' => "2–{$maxGroup} athletes",
+                    'duration' => $duration,
+                ]),
+                'team' => array_merge($card, [
+                    'blurb' => 'Training for whole teams. Contact the coach about dates and pricing.',
+                ]),
+                'camp' => array_merge($card, [
+                    'blurb' => 'Camps and clinics on set dates. See the dates and prices on Book Now.',
+                ]),
+                default => array_merge($card, [
+                    'blurb' => match ($service['key']) {
+                        'private' => '1-on-1 personalized training designed around your goals and skill level.',
+                        'speed-agility' => '1-on-1 speed, agility and footwork training.',
+                        default => '1-on-1 training with the coach.',
+                    },
+                    'price' => $this->privateRate() > 0 ? $this->privateRate() : null,
+                    'unit' => 'per session',
+                    'athletes' => '1 athlete',
+                    'duration' => $duration,
+                ]),
+            };
+        })->values()->all();
     }
 
     public function isProfileComplete(): bool

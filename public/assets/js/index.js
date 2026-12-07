@@ -995,8 +995,8 @@
       <div class="relative h-[210px] overflow-hidden bg-zinc-200">
         <img src="${esc(coach.image)}" alt="${esc(coach.name)}" class="w-full h-full object-cover object-center">
         <div class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-[8px] bg-white px-3 py-2 shadow-sm text-[12px] font-semibold text-zinc-900">
-          <svg class="w-4 h-4 text-brand-red fill-brand-red" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          ${esc(coach.rating)} <span class="text-zinc-400 font-normal">(${esc(coach.reviews)})</span>
+          ${coach.rating ? `<svg class="w-4 h-4 text-brand-red fill-brand-red" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          ${esc(coach.rating)} <span class="text-zinc-400 font-normal">(${esc(coach.reviews)})</span>` : 'New coach'}
         </div>
       </div>
       <div class="p-5">

@@ -49,8 +49,14 @@
       <div class="py-10 lg:pl-10 motion-item motion-soft-up" style="--motion-delay:355ms">
         <h4 class="text-[14px] lg:text-[15px] font-semibold mb-5">Contact Info</h4>
         <div class="text-[13px] lg:text-[14px] text-white">
-          <div class="flex items-center gap-3 pb-4 border-b border-white/10"><span class="w-9 h-9 rounded-[8px] bg-brand-red flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.62 2.64a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.85.29 1.74.5 2.64.62A2 2 0 0 1 22 16.92z"/></svg></span><span>(782) 444-6566</span></div>
-          <div class="flex items-center gap-3 py-4 border-b border-white/10"><span class="w-9 h-9 rounded-[8px] bg-brand-red flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span>support@coachnow.com</span></div>
+          @php($contactPhone = config('coachnow.contact.phone'))
+          @php($contactEmail = config('coachnow.contact.email'))
+          @if ($contactPhone)
+          <div class="flex items-center gap-3 pb-4 border-b border-white/10"><span class="w-9 h-9 rounded-[8px] bg-brand-red flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.62 2.64a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.85.29 1.74.5 2.64.62A2 2 0 0 1 22 16.92z"/></svg></span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $contactPhone) }}" class="hover:text-brand-red transition-colors" data-contact-phone>{{ $contactPhone }}</a></div>
+          @endif
+          @if ($contactEmail)
+          <div class="flex items-center gap-3 {{ $contactPhone ? 'py-4' : 'pb-4' }} border-b border-white/10"><span class="w-9 h-9 rounded-[8px] bg-brand-red flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><a href="mailto:{{ $contactEmail }}" class="hover:text-brand-red transition-colors break-all" data-contact-email>{{ $contactEmail }}</a></div>
+          @endif
           <div class="flex items-start gap-3 pt-4"><span class="w-9 h-9 rounded-[8px] bg-brand-red flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="leading-[1.2]">Murrieta &amp; Temecula,<br>California</span></div>
         </div>
       </div>

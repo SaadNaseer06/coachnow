@@ -30,6 +30,7 @@
   data-max-sessions="{{ (int) config('coachnow.booking.max_sessions_per_checkout', 24) }}"
   data-services='@json($services ?? [])'
   data-initial-service="{{ $initialService ?? '' }}"
+  data-initial-date="{{ $initialDate ?? '' }}"
   data-join-url="{{ url('/api/group-sessions') }}"
   data-dashboard-url="{{ route('player-dashboard') }}"
 >
