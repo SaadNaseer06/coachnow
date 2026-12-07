@@ -90,9 +90,12 @@ class LeePlayerPhotoReportsAndSportsTest extends TestCase
             ->assertSee('data-player-photo-img', false)
             ->assertSee('Change photo');
 
-        $this->actingAs($parent)->get(route('account.photo.show'))
+        $photo = $this->actingAs($parent)->get(route('account.photo.show'))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg');
+        $cache = (string) $photo->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $cache);
+        $this->assertStringNotContainsString('public', $cache);
     }
 
     public function test_a_sideways_phone_photo_is_turned_upright(): void

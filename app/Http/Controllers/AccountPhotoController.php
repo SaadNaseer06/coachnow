@@ -28,11 +28,15 @@ class AccountPhotoController extends Controller
 
         abort_if($path === '' || ! $disk->exists($path), 404);
 
-        return response()->file($disk->path($path), [
+        // Not public: only this browser may keep a copy, never a shared cache.
+        $response = new BinaryFileResponse($disk->path($path), 200, [
             'Content-Type' => 'image/jpeg',
-            'Cache-Control' => 'private, max-age=2592000',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], false);
+        $response->setPrivate();
+        $response->setMaxAge(2592000);
+
+        return $response;
     }
 
     public function update(Request $request): JsonResponse|RedirectResponse
