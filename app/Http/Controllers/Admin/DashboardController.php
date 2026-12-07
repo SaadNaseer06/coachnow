@@ -11,10 +11,12 @@ use App\Models\ContactMessage;
 use App\Models\Location;
 use App\Models\SessionRequest;
 use App\Models\SessionRequestPlayer;
+use App\Models\TextMessage;
 use App\Models\Town;
 use App\Models\User;
 use App\Services\AppMailer;
 use App\Services\NominatimGeocoder;
+use App\Services\SmsSender;
 use Illuminate\Http\RedirectResponse;
 use App\Rules\PhoneNumber;
 use Illuminate\Http\Request;
@@ -628,6 +630,18 @@ class DashboardController extends Controller
                 'q' => $search,
                 'activity' => $activity,
             ],
+        ]);
+    }
+
+    /** Every text sent, or recorded in test mode, newest first. */
+    public function texts(): View
+    {
+        return view('admin.texts', [
+            'texts' => TextMessage::query()->with('user:id,name,role')->latest('id')->paginate(25),
+            'driver' => (string) config('coachnow.sms.driver'),
+            'configured' => SmsSender::isConfigured(),
+            'optedIn' => User::query()->where('sms_opt_in', true)->count(),
+            'coachTexts' => (bool) config('coachnow.sms.coaches'),
         ]);
     }
 

@@ -63,6 +63,8 @@ class User extends Authenticatable
         'password',
         'role',
         'phone',
+        'sms_opt_in',
+        'sms_opt_in_at',
         'stripe_customer_id',
         'stripe_subscription_id',
         'subscription_status',
@@ -86,6 +88,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'subscription_ends_at' => 'datetime',
             'subscription_cancel_at_period_end' => 'boolean',
+            'sms_opt_in' => 'boolean',
+            'sms_opt_in_at' => 'datetime',
         ];
     }
 
@@ -153,6 +157,46 @@ class User extends Authenticatable
         $until = self::feeWaivedUntil();
 
         return $until ? '$'.number_format((float) config('coachnow.payments.convenience_fee', 2), 0).' booking fee waived through '.$until->format('F j') : null;
+    }
+
+    /**
+     * The phone number in the +1XXXXXXXXXX form texts need, or null. CoachNow's
+     * toll-free number can only text US and Canadian numbers.
+     */
+    public static function textableNumber(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+
+        if (strlen($digits) === 11 && str_starts_with($digits, '1')) {
+            $digits = substr($digits, 1);
+        }
+
+        // US/Canada: 10 digits, area code and exchange can't start with 0 or 1.
+        if (strlen($digits) !== 10 || ! preg_match('/^[2-9]\d{2}[2-9]\d{6}$/', $digits)) {
+            return null;
+        }
+
+        return '+1'.$digits;
+    }
+
+    public function smsNumber(): ?string
+    {
+        return self::textableNumber($this->phone);
+    }
+
+    /** Text alerts are part of the Family membership; coaches get them only when switched on. */
+    public function canGetTextAlerts(): bool
+    {
+        return match (true) {
+            $this->isAthlete() => $this->hasActiveSubscription(),
+            $this->isCoach() => (bool) config('coachnow.sms.coaches', false),
+            default => false,
+        };
+    }
+
+    public function wantsTexts(): bool
+    {
+        return $this->sms_opt_in && $this->smsNumber() !== null && $this->canGetTextAlerts();
     }
 
     public function isAdmin(): bool

@@ -40,6 +40,11 @@
       @endif
     </a>
 
+    <a href="{{ route('admin.texts') }}" class="admin-nav-link {{ request()->routeIs('admin.texts') ? 'is-active' : '' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      Texts
+    </a>
+
     <div class="admin-nav-label">System</div>
     <a href="{{ route('home') }}" class="admin-nav-link">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     // Limited per account so the $2 checkout can't be used to test stolen cards.
     Route::post('/api/stripe/booking-intent', [StripePaymentController::class, 'createBookingIntent'])->middleware('throttle:12,1')->name('stripe.booking-intent');
     Route::post('/api/stripe/confirm-booking', [StripePaymentController::class, 'confirmBooking'])->name('stripe.confirm-booking');
+    Route::post('/account/text-alerts', [\App\Http\Controllers\TextAlertController::class, 'update'])->middleware('throttle:10,1')->name('text-alerts.update');
 
     Route::middleware('role:athlete')->group(function () {
         Route::get('/player-dashboard', [PageController::class, 'playerDashboard'])->name('player-dashboard');
@@ -154,5 +155,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/athletes', [DashboardController::class, 'athletes'])->name('athletes');
     Route::delete('/athletes/{athlete}', [DashboardController::class, 'destroyAthlete'])->name('athletes.destroy');
     Route::get('/messages', [DashboardController::class, 'messages'])->name('messages');
+    Route::get('/texts', [DashboardController::class, 'texts'])->name('texts');
     Route::patch('/messages/{message}/read', [DashboardController::class, 'markMessageRead'])->name('messages.read');
 });

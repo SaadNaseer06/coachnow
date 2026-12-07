@@ -148,6 +148,17 @@
   </div>
 
   <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16 pb-14 lg:pb-16">
+    @if (($membership['active'] ?? false) && ! $user->wantsTexts())
+      <a href="#text-alerts" class="player-text-prompt mb-6 lg:mb-7" data-text-prompt>
+        <span class="player-text-prompt__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </span>
+        <span>
+          <strong>{{ $user->smsNumber() ? 'Turn on text alerts' : 'Add your mobile number for text alerts' }}</strong>
+          <span class="block">Booking confirmations, a reminder 24 hours before each session, and cancellations or changes, straight to your phone.</span>
+        </span>
+      </a>
+    @endif
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 lg:gap-7">
       {{-- Main column --}}
       <div class="space-y-6 lg:space-y-7">
@@ -554,6 +565,7 @@
               <li>No ${{ number_format($ms['fee'], 0) }} fee per session</li>
               <li>Request a Session &amp; join open requests</li>
               <li>Coach development reports &amp; skill progress</li>
+              <li>Text alerts for bookings, reminders &amp; changes</li>
             </ul>
             @include('partials.membership-terms')
             <form method="POST" action="{{ route('subscription.checkout') }}">
@@ -561,6 +573,43 @@
               <button type="submit" class="player-req-cta player-req-cta--block">Become a member</button>
             </form>
             <p class="text-[12px] text-zinc-500 mt-2">You can book coaches without a membership. The ${{ number_format($ms['fee'], 0) }} CoachNow fee per session then applies{{ ! empty($ms['waiver']) ? ' (currently '.lcfirst(substr($ms['waiver'], strpos($ms['waiver'], 'waived'))).')' : '' }}.</p>
+          @endif
+        </article>
+
+        {{-- Text alerts (Family members) --}}
+        @php($textErrors = $errors->getBag('textAlerts'))
+        <article id="text-alerts" class="player-panel motion-item motion-soft-up">
+          <p class="player-section-kicker">Text alerts</p>
+          @if ($membership['active'] ?? false)
+            <h2 class="player-panel-title mb-2">{{ $user->wantsTexts() ? 'Texts are on' : 'Get booking texts' }}</h2>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">
+              Booking confirmations, a reminder 24 hours before each session, and cancellations or changes. Emails keep coming either way.
+            </p>
+            <form method="POST" action="{{ route('text-alerts.update') }}" class="space-y-3" data-text-alerts-form>
+              @csrf
+              <label class="block">
+                <span class="block text-[12px] font-semibold text-zinc-300 mb-1.5">Mobile number</span>
+                <input type="tel" name="phone" class="player-ai-input" autocomplete="tel" inputmode="tel" maxlength="30"
+                  value="{{ old('phone', $user->phone) }}" placeholder="(951) 555-0123" aria-describedby="textAlertsHelp">
+              </label>
+              @if ($textErrors->has('phone'))
+                <p class="text-[12px] text-red-400" role="alert">{{ $textErrors->first('phone') }}</p>
+              @endif
+              <label class="player-text-consent">
+                <input type="checkbox" name="sms_opt_in" value="1" @checked(old('sms_opt_in', $user->sms_opt_in))>
+                <span id="textAlertsHelp">Text me about my CoachNow bookings. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out. Consent isn't required to book.</span>
+              </label>
+              @if ($textErrors->has('sms_opt_in'))
+                <p class="text-[12px] text-red-400" role="alert">{{ $textErrors->first('sms_opt_in') }}</p>
+              @endif
+              <button type="submit" class="player-req-cta player-req-cta--block">Save text settings</button>
+            </form>
+          @else
+            <h2 class="player-panel-title mb-2">Texts for members</h2>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">
+              Family members can get booking confirmations, 24-hour reminders and cancellations or changes by text. You'll keep getting every update by email.
+            </p>
+            <a href="#membership" class="player-req-cta inline-flex">See Family Membership</a>
           @endif
         </article>
 

@@ -27,8 +27,14 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
+/**
+ * Every CoachNow email goes through here. Booking emails also trigger the matching text
+ * (TextAlerts decides who gets one: opted-in Family members, and coaches if switched on).
+ */
 class AppMailer
 {
+    public function __construct(private TextAlerts $texts) {}
+
     public function sendWelcome(User $user): void
     {
         $this->deliver($user->email, new WelcomeUserMail($user));
@@ -82,11 +88,14 @@ class AppMailer
 
         $session->players
             ->filter(fn (SessionRequestPlayer $player) => $player->isActive())
-            ->map(fn (SessionRequestPlayer $player) => $player->user?->email)
-            ->push($session->requester?->email)
-            ->filter()
-            ->unique()
-            ->each(fn (string $email) => $this->deliver($email, new SessionRequestAcceptedMail($session)));
+            ->map(fn (SessionRequestPlayer $player) => $player->user)
+            ->push($session->requester)
+            ->filter(fn (?User $user) => $user?->email)
+            ->unique('email')
+            ->each(function (User $user) use ($session) {
+                $this->deliver($user->email, new SessionRequestAcceptedMail($session));
+                $this->quietly(fn () => $this->texts->sessionRequestAccepted($session, $user));
+            });
     }
 
     public function sendJoinRequestToCoach(SessionRequest $session, ?SessionRequestPlayer $player): void
@@ -113,6 +122,10 @@ class AppMailer
 
         $session->loadMissing('hostCoach.user');
         $this->deliver($email, new SessionRequestPlaceMail($session, $confirmed));
+
+        if ($confirmed) {
+            $this->quietly(fn () => $this->texts->placeConfirmed($session, $player->user));
+        }
     }
 
     public function sendMembershipConfirmed(User $user): void
@@ -142,6 +155,8 @@ class AppMailer
         if ($coachEmail) {
             $this->deliver($coachEmail, new CoachNewBookingMail($bookings, $kind, $parent->name));
         }
+
+        $this->quietly(fn () => $this->texts->bookingCreated($bookings, $kind, $parent));
     }
 
     /**
@@ -173,6 +188,7 @@ class AppMailer
                 $oldTime,
                 $oldLocation,
             ));
+            $this->quietly(fn () => $this->texts->sessionRescheduled($family->values(), $oldDate, $oldTime));
             $sent++;
         }
 
@@ -191,6 +207,7 @@ class AppMailer
         $cancelled[0]->loadMissing(['coach', 'athlete']);
         if ($cancelled[0]->athlete?->email) {
             $this->deliver($cancelled[0]->athlete->email, new SeriesCancelledMail($cancelled, $refund));
+            $this->quietly(fn () => $this->texts->seriesCancelled($cancelled));
         }
     }
 
@@ -206,6 +223,8 @@ class AppMailer
         if ($booking->coach?->user?->email) {
             $this->deliver($booking->coach->user->email, new BookingCancelledMail($booking, 'coach'));
         }
+
+        $this->quietly(fn () => $this->texts->bookingCancelled($booking));
     }
 
     /**
@@ -224,6 +243,7 @@ class AppMailer
                 if ($first->athlete?->email) {
                     $names = $family->map(fn (Booking $b) => $b->displayName())->unique()->implode(', ');
                     $this->deliver($first->athlete->email, new BookingCancelledMail($first, 'coach_cancelled', (float) $family->sum(fn (Booking $b) => $refunds[$b->id] ?? 0), $names));
+                    $this->quietly(fn () => $this->texts->coachCancelled($family->values()));
                 }
             });
     }
@@ -240,6 +260,16 @@ class AppMailer
         }
 
         $this->deliver($admin, new ContactMessageMail($payload));
+    }
+
+    /** A text problem must never stop the email or the booking itself. */
+    private function quietly(callable $send): void
+    {
+        try {
+            $send();
+        } catch (Throwable $e) {
+            Log::warning('Text alert failed: '.$e->getMessage(), ['exception' => $e::class]);
+        }
     }
 
     private function deliver(string $email, object $mailable): void

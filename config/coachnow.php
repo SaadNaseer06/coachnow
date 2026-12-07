@@ -29,6 +29,16 @@ return [
         'free_months' => (int) env('COACHNOW_FREE_MARKETPLACE_MONTHS', 3),
     ],
 
+    'sms' => [
+        // log = test mode: texts are only recorded (admin > Texts), nothing is sent.
+        // twilio = real texts, once the Twilio keys and number are in .env.
+        'driver' => env('SMS_DRIVER', 'log'),
+        // Parents with an active Family membership who opt in get texts. Coaches only when this is on.
+        'coaches' => filter_var(env('COACHNOW_SMS_COACHES', false), FILTER_VALIDATE_BOOL),
+        // Reminder texts go out this many hours before a session.
+        'reminder_hours' => (int) env('COACHNOW_SMS_REMINDER_HOURS', 24),
+    ],
+
     'booking' => [
         // How far ahead parents can book on Book Now (month calendar).
         'horizon_days' => (int) env('COACHNOW_BOOKING_HORIZON_DAYS', 180),

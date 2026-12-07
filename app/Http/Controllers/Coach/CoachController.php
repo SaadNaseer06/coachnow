@@ -1175,7 +1175,14 @@ class CoachController extends Controller
 
         $data = $request->validate([
             'display_name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:40', new PhoneNumber],
+            'phone' => ['required', 'string', 'max:40', new PhoneNumber,
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    if (config('coachnow.sms.coaches') && $request->boolean('sms_opt_in') && User::textableNumber((string) $value) === null) {
+                        $fail('Texts can only go to US or Canadian mobile numbers.');
+                    }
+                },
+            ],
+            'sms_opt_in' => ['nullable', 'boolean'],
             'sports' => ['required', 'array', 'min:1'],
             'sports.*' => ['string', Rule::in(User::SPORTS)],
             'specialties' => ['required', 'array', 'min:1'],
@@ -1257,6 +1264,7 @@ class CoachController extends Controller
         $coach->towns()->sync($townIds);
         $coach->syncSportsAndSpecialties($sports, $specialties);
         $coach->user?->update(['sport' => $sports[0] ?? $coach->sport, 'phone' => trim($data['phone'])]);
+        $this->saveTextAlerts($request, $coach);
         $coach->refresh();
 
         if ($coach->shouldFlagForApprovalReview()) {
@@ -1698,5 +1706,25 @@ class CoachController extends Controller
         }
 
         return $query->limit(20)->get();
+    }
+
+    /** Coach booking texts, when they're switched on for coaches (COACHNOW_SMS_COACHES). */
+    private function saveTextAlerts(Request $request, Coach $coach): void
+    {
+        $user = $coach->user;
+        if (! $user || ! config('coachnow.sms.coaches') || ! $request->has('sms_opt_in')) {
+            return;
+        }
+
+        $optIn = $request->boolean('sms_opt_in');
+        $turningOn = $optIn && ! $user->sms_opt_in;
+        $user->forceFill([
+            'sms_opt_in' => $optIn,
+            'sms_opt_in_at' => $turningOn ? now() : $user->sms_opt_in_at,
+        ])->save();
+
+        if ($turningOn) {
+            app(\App\Services\TextAlerts::class)->welcome($user);
+        }
     }
 }

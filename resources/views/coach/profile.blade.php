@@ -144,6 +144,17 @@
       <span class="text-[12px] text-zinc-500">Families who book you get this number to call or text you.</span>
     </label>
 
+    @if (config('coachnow.sms.coaches'))
+      <label class="admin-field">
+        <span>Text alerts</span>
+        <span class="flex items-start gap-2.5 text-[13px] text-zinc-600">
+          <input type="hidden" name="sms_opt_in" value="0">
+          <input type="checkbox" name="sms_opt_in" value="1" class="mt-1" style="accent-color:#da020c" @checked(old('sms_opt_in', $coach->user?->sms_opt_in))>
+          <span>Text me new bookings, cancellations and a reminder 24 hours before each session. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out.</span>
+        </span>
+      </label>
+    @endif
+
     @php
       $selectedSports = collect(old('sports', $coach->sportsList()));
       $selectedSpecialties = collect(old('specialties', $coach->specialtiesList()));

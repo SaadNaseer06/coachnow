@@ -151,3 +151,34 @@ Artisan::command('mail:diagnose', function () {
 
     return 0;
 })->purpose('Diagnose mail config (Resend or SMTP interception)');
+
+Artisan::command('sms:reminders', function (App\Services\TextAlerts $texts) {
+    $count = $texts->sendReminders();
+    $this->info("Reminder texts: {$count}".(config('coachnow.sms.driver') === 'twilio' ? ' sent.' : ' recorded (test mode, nothing sent).'));
+
+    return 0;
+})->purpose('Text opted-in members (and coaches, if on) about sessions in the next 24 hours');
+
+Artisan::command('sms:test {phone}', function (string $phone) {
+    $to = App\Models\User::textableNumber($phone);
+    if (! $to) {
+        $this->error('Enter a full US or Canadian mobile number, e.g. 9515550123.');
+
+        return 1;
+    }
+
+    $driver = (string) config('coachnow.sms.driver');
+    $this->info('SMS driver: '.$driver.($driver === 'twilio' ? '' : ' (test mode: nothing is sent)'));
+    if ($driver === 'twilio' && ! App\Services\SmsSender::isConfigured()) {
+        $this->error('Twilio is not set up: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN (or TWILIO_API_KEY + TWILIO_API_SECRET) and TWILIO_FROM (or TWILIO_MESSAGING_SERVICE_SID) are needed.');
+
+        return 1;
+    }
+
+    $record = app(App\Services\SmsSender::class)->send(null, $to, 'CoachNow: This is a test text. Booking alerts are working.', 'test');
+    $this->line("Result: {$record->status} to {$record->maskedTo()}".($record->error ? " - {$record->error}" : ''));
+
+    return $record->status === App\Models\TextMessage::FAILED ? 1 : 0;
+})->purpose('Send one test text to check the Twilio setup');
+
+Illuminate\Support\Facades\Schedule::command('sms:reminders')->everyFifteenMinutes()->withoutOverlapping();
