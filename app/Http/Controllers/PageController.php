@@ -51,6 +51,7 @@ class PageController extends Controller
                 'coaches' => $town->coaches->map(fn (Coach $coach) => [
                     'id' => $coach->publicToken(),
                     'name' => $coach->display_name,
+                    'sports' => $coach->sportsLabel(),
                     'specialty' => $coach->specialty,
                     'ages' => $coach->ages ?? 'All ages',
                     'price' => (int) $coach->rate,
@@ -206,7 +207,8 @@ class PageController extends Controller
 
         if ($sportFilter !== '') {
             $coaches = $coaches->filter(function (Coach $coach) use ($sportFilter) {
-                return $this->coachSportSlug($coach) === strtolower($sportFilter);
+                return $coach->offersSport($sportFilter)
+                    || $this->coachSportSlug($coach) === strtolower($sportFilter);
             })->values();
         }
 
@@ -895,6 +897,20 @@ class PageController extends Controller
             'openRequestCount' => $openRequestCount,
             'sharedVideos' => $sharedVideos,
             'latestReport' => $latestReport?->toDisplayArray(),
+            // Report text goes into the page only for members.
+            'reports' => $user->hasMemberAccess()
+                ? SessionReport::query()
+                    ->with('coach.user')
+                    ->forAthlete($user)
+                    ->shared()
+                    ->orderByDesc('shared_at')
+                    ->orderByDesc('created_at')
+                    ->limit(20)
+                    ->get()
+                    ->map->toDisplayArray()
+                    ->values()
+                    ->all()
+                : [],
             'skillProgress' => $skillProgress,
             'skillUpdatedAt' => $latestReport?->shared_at?->format('M j')
                 ?? $latestReport?->created_at?->format('M j'),

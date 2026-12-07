@@ -166,6 +166,8 @@
   requestAnimationFrame(raf);
 
   document.addEventListener('click', (event) => {
+    // A link that page code already handled (e.g. one that opens a pop-up) stays put.
+    if (event.defaultPrevented) return;
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;
 

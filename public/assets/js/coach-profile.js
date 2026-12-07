@@ -254,6 +254,7 @@
     requestAnimationFrame(raf);
 
     document.addEventListener('click', function (event) {
+      if (event.defaultPrevented) return;
       const link = event.target.closest('a[href^="#"]');
       if (!link) return;
 

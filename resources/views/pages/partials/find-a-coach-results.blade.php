@@ -110,7 +110,12 @@
 
       <div class="min-w-0">
         <h2 class="coach-name font-semibold text-white">{{ $coach->display_name }}</h2>
-        <p class="coach-role text-zinc-400 mt-1 mb-3">{{ $coach->roleLabel() }}</p>
+        @php($sportsLabel = $coach->sportsLabel())
+        @if ($sportsLabel !== '')
+          <p class="coach-role coach-sports text-red-400 font-semibold mt-1 mb-3" data-coach-sports>{{ $sportsLabel }}</p>
+        @else
+          <p class="coach-role text-zinc-400 mt-1 mb-3">{{ $coach->roleLabel() }}</p>
+        @endif
         @if ($coach->isCoachNowApproved() || $coach->isCoachNowVerified() || $coach->hasVerifiedBackgroundCheck())
           <div class="flex flex-wrap gap-2 mb-3">
             @if ($coach->isCoachNowApproved())

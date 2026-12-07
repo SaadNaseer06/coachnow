@@ -83,15 +83,40 @@
           <p class="hero-fade-target text-[14px] sm:text-[15px] text-zinc-300 leading-[1.7] font-light max-w-lg" style="--hero-delay:200ms">Coach reports, skill tracking, and smart session alerts — everything you need to keep improving between sessions.</p>
         </div>
 
-        <div class="hero-fade-target player-profile-card flex items-center gap-4 px-5 py-4 lg:min-w-[320px]" style="--hero-delay:260ms">
-          <div class="relative shrink-0">
-            <div class="w-[72px] h-[72px] rounded-full bg-brand-red text-white grid place-items-center text-xl font-bold ring-4 ring-white/20">{{ $initials }}</div>
-            <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#191615]"></span>
-          </div>
-          <div>
+        @php $photoUrl = $user->photoUrl(); @endphp
+        <div class="hero-fade-target player-profile-card flex items-center gap-4 px-5 py-4 lg:min-w-[320px]" style="--hero-delay:260ms" data-player-photo>
+          {{-- Tap the circle: phones offer "Take Photo" or the photo library. --}}
+          <form method="POST" action="{{ route('account.photo.update') }}" enctype="multipart/form-data" class="relative shrink-0" data-player-photo-form>
+            @csrf
+            <label class="player-avatar" title="{{ $photoUrl ? 'Change photo' : 'Add a photo' }}">
+              <input type="file" name="photo" accept="image/*" class="sr-only" data-player-photo-input aria-label="{{ $photoUrl ? 'Change player photo' : 'Add a player photo' }}">
+              <span class="player-avatar__circle" data-player-photo-circle data-initials="{{ $initials }}" data-name="{{ $user->name }}">
+                @if ($photoUrl)
+                  <img src="{{ $photoUrl }}" alt="{{ $user->name }}" data-player-photo-img>
+                @else
+                  <span data-player-photo-initials>{{ $initials }}</span>
+                @endif
+              </span>
+              <span class="player-avatar__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </span>
+            </label>
+            <noscript><button type="submit" class="player-avatar__noscript">Upload</button></noscript>
+          </form>
+          <div class="min-w-0">
             <p class="text-[17px] font-semibold text-white leading-tight">{{ $user->name }}</p>
             <p class="text-[13px] text-zinc-300 mt-1">Athlete{{ $user->sport ? ' · '.$user->sport : '' }}</p>
-            <p class="text-[12px] text-zinc-400 mt-0.5">{{ $user->email }}</p>
+            <p class="text-[12px] text-zinc-400 mt-0.5 break-all">{{ $user->email }}</p>
+            <div class="player-avatar__actions">
+              <button type="button" class="player-avatar__link" data-player-photo-pick>{{ $photoUrl ? 'Change photo' : 'Add a photo' }}</button>
+              <form method="POST" action="{{ route('account.photo.destroy') }}" data-player-photo-remove-form @if(! $photoUrl) hidden @endif>
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="player-avatar__link player-avatar__link--muted">Remove</button>
+              </form>
+            </div>
+            @php $photoError = $errors->first('photo'); @endphp
+            <p class="player-avatar__status {{ $photoError ? 'is-error' : '' }}" data-player-photo-status role="status" aria-live="polite" @if(! $photoError) hidden @endif>{{ $photoError }}</p>
           </div>
         </div>
       </div>
@@ -489,7 +514,7 @@
                   <span class="player-history-tag">Upcoming</span>
                 </div>
               @elseif ($row['report'] && ! ($memberAccess ?? true))
-                <a href="#membership" class="player-history-item is-done has-report">
+                <a href="#membership" class="player-history-item is-done has-report" data-reports-open>
                   <div>
                     <p class="player-history-title">{{ $b->session_type ?? 'Session' }}</p>
                     <p class="player-history-meta">{{ $meta }} · {{ $b->session_date?->format('M j') }}</p>
@@ -641,36 +666,30 @@
           </p>
         </article>
 
-        {{-- Coach notes summary --}}
-        <article class="player-panel motion-item motion-soft-up" style="--motion-delay:80ms" id="coach-notes">
+        {{-- Coach reports: the whole box opens the reports pop-up, with or without reports. --}}
+        @php($reportsFallback = ($memberAccess ?? true) ? '#recent-sessions' : '#membership')
+        <article class="player-panel player-panel--clickable motion-item motion-soft-up" style="--motion-delay:80ms" id="coach-notes" data-reports-panel>
           <p class="player-section-kicker">From your coach</p>
-          <h2 class="player-panel-title mb-2">Coach's Notes</h2>
+          <h2 class="player-panel-title mb-2">Coach Reports</h2>
           @if (! ($memberAccess ?? true))
             <div class="player-locked">
               <p class="player-locked__title">Members feature</p>
               <p class="player-locked__text">Coach development reports are part of the Family Membership.</p>
-              <a href="#membership" class="player-req-cta mt-3 inline-flex">See Family Membership</a>
             </div>
           @elseif (!empty($latestReport))
             <p class="text-[12px] text-zinc-400 mb-2">
-              {{ $latestReport['coach'] ? 'From '.$latestReport['coach'] : 'Shared report' }}
+              Latest: {{ $latestReport['coach'] ? 'from '.$latestReport['coach'] : 'shared report' }}
               @if (!empty($latestReport['created_at']))
                 · {{ $latestReport['created_at'] }}
               @endif
             </p>
-            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">{{ \Illuminate\Support\Str::limit($latestReport['summary'] ?: $latestReport['focus'], 220) }}</p>
-            <details class="player-report-details">
-              <summary class="text-[13px] font-semibold text-brand-red cursor-pointer">View full report</summary>
-              <div class="player-report-body">
-                <p><strong>Focus of the week</strong><br>{{ $latestReport['focus'] }}</p>
-                <p><strong>What went well</strong><br>{{ $latestReport['went_well'] }}</p>
-                <p><strong>Needs work</strong><br>{{ $latestReport['needs_work'] }}</p>
-                <p><strong>Home training plan</strong><br>{!! nl2br(e($latestReport['home_plan'])) !!}</p>
-              </div>
-            </details>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light">{{ \Illuminate\Support\Str::limit($latestReport['summary'] ?: $latestReport['focus'], 220) }}</p>
           @else
-            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-4">When your coach shares a session report, the focus and home plan will show up here.</p>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light">When your coach shares a session report, the focus and home plan will show up here.</p>
           @endif
+          <a href="{{ $reportsFallback }}" class="player-req-cta mt-4 inline-flex" data-reports-open>
+            {{ ($memberAccess ?? true) && count($reports ?? []) > 0 ? 'View reports ('.count($reports).')' : 'View reports' }}
+          </a>
         </article>
 
         {{-- Videos --}}
@@ -762,11 +781,54 @@
   </div>
 </main>
 
+{{-- Coach reports pop-up. Report text is only in the page for members. --}}
+<dialog class="player-dialog" aria-labelledby="reportsDialogTitle" data-reports-dialog>
+  <div class="player-dialog__inner" data-lenis-prevent>
+    <button type="button" class="player-dialog__close" data-dialog-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <p class="player-section-kicker">Coach reports</p>
+    @if (! ($memberAccess ?? true))
+      <h2 id="reportsDialogTitle" class="player-panel-title player-dialog__title mb-3" tabindex="-1" autofocus>Reports are for members</h2>
+      <p class="player-dialog__lead" data-reports-upsell>To receive and view reports from your coach, become a CoachNow member for ${{ number_format((float) ($membership['price'] ?? 10), 0) }} per month.</p>
+      @include('partials.membership-terms')
+      <form method="POST" action="{{ route('subscription.checkout') }}">
+        @csrf
+        <button type="submit" class="player-req-cta player-req-cta--block">Become a Member</button>
+      </form>
+      <button type="button" class="player-dialog__later" data-dialog-close>Not now</button>
+    @elseif (empty($reports))
+      <h2 id="reportsDialogTitle" class="player-panel-title player-dialog__title mb-3" tabindex="-1" autofocus>No reports yet</h2>
+      <p class="player-dialog__lead">After a session, your coach can share a report with what went well, what to work on and a home training plan. It will show up here.</p>
+      <button type="button" class="player-req-cta player-req-cta--block mt-5" data-dialog-close>Got it</button>
+    @else
+      <h2 id="reportsDialogTitle" class="player-panel-title player-dialog__title mb-1" tabindex="-1" autofocus>Your reports</h2>
+      <p class="text-[12px] text-zinc-400 mb-3">{{ count($reports) }} {{ count($reports) === 1 ? 'report' : 'reports' }} from your {{ collect($reports)->pluck('coach')->filter()->unique()->count() === 1 ? 'coach' : 'coaches' }}, newest first.</p>
+      <div class="player-dialog__reports">
+        @foreach ($reports as $report)
+          <details class="player-dialog__report" @if ($loop->first) open @endif>
+            <summary>
+              <span>{{ $report['coach'] ?: 'Your coach' }}</span>
+              <span class="player-dialog__date">{{ $report['created_at'] }}</span>
+            </summary>
+            <div class="player-report-body">
+              <p><strong>Focus of the week</strong><br>{{ $report['focus'] }}</p>
+              <p><strong>What went well</strong><br>{{ $report['went_well'] }}</p>
+              <p><strong>Needs work</strong><br>{{ $report['needs_work'] }}</p>
+              <p><strong>Home training plan</strong><br>{!! nl2br(e($report['home_plan'])) !!}</p>
+            </div>
+          </details>
+        @endforeach
+      </div>
+    @endif
+  </div>
+</dialog>
+
 @include('partials.video-player-modal')
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('assets/js/coach-profile.js') }}"></script>
+  <script src="{{ asset('assets/js/coach-profile.js') }}?v={{ @filemtime(public_path('assets/js/coach-profile.js')) ?: time() }}"></script>
   <script src="{{ asset('assets/js/player-dashboard.js') }}?v={{ @filemtime(public_path('assets/js/player-dashboard.js')) ?: time() }}"></script>
   <script src="{{ asset('assets/js/video-player-modal.js') }}?v={{ @filemtime(public_path('assets/js/video-player-modal.js')) ?: time() }}"></script>
 @endpush

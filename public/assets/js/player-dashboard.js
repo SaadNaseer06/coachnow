@@ -329,3 +329,160 @@
   list.addEventListener('toggle', update, true);
   requestAnimationFrame(update);
 })();
+
+// Player photo: tap the circle, take or choose a picture. It's shrunk on the phone first
+// so uploads are quick on mobile data; the server makes the final square copy.
+(() => {
+  const card = document.querySelector('[data-player-photo]');
+  if (!card) return;
+  const form = card.querySelector('[data-player-photo-form]');
+  const input = card.querySelector('[data-player-photo-input]');
+  const label = card.querySelector('.player-avatar');
+  const circle = card.querySelector('[data-player-photo-circle]');
+  const pick = card.querySelector('[data-player-photo-pick]');
+  const removeForm = card.querySelector('[data-player-photo-remove-form]');
+  const status = card.querySelector('[data-player-photo-status]');
+  const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  if (!form || !input || !circle || !label) return;
+
+  const say = (text, isError = false) => {
+    if (!status) return;
+    status.textContent = text;
+    status.hidden = !text;
+    status.classList.toggle('is-error', isError);
+  };
+
+  const show = (url) => {
+    circle.replaceChildren();
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = circle.dataset.name || '';
+      img.setAttribute('data-player-photo-img', '');
+      circle.appendChild(img);
+    } else {
+      const span = document.createElement('span');
+      span.textContent = circle.dataset.initials || '';
+      span.setAttribute('data-player-photo-initials', '');
+      circle.appendChild(span);
+    }
+    const text = url ? 'Change photo' : 'Add a photo';
+    if (pick) pick.textContent = text;
+    label.title = text;
+    if (removeForm) removeForm.hidden = !url;
+  };
+
+  const shrink = (file) => new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    if (!file.type.startsWith('image/') || typeof canvas.toBlob !== 'function') {
+      resolve(file);
+      return;
+    }
+    const src = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(src);
+      canvas.toBlob((blob) => resolve(blob && blob.size ? blob : file), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(src);
+      resolve(file);
+    };
+    img.src = src;
+  });
+
+  const send = async (url, method, body, fallback) => {
+    const res = await fetch(url, {
+      method,
+      body,
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) return json;
+    if (res.status === 419) throw new Error('Your login timed out. Refresh the page and try again.');
+    if (res.status === 413) throw new Error('That photo is too large. Try one under 12 MB.');
+    throw new Error(json?.errors?.photo?.[0] || fallback);
+  };
+
+  const upload = async (file) => {
+    label.classList.add('is-busy');
+    say('Saving photo…');
+    try {
+      const picture = await shrink(file);
+      const data = new FormData();
+      data.append('photo', picture, picture === file ? file.name : 'photo.jpg');
+      const json = await send(form.action, 'POST', data, 'That photo didn’t upload. Please try again.');
+      show(json.url);
+      say('Photo saved.');
+    } catch (error) {
+      say(error.message, true);
+    } finally {
+      label.classList.remove('is-busy');
+      input.value = '';
+    }
+  };
+
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (file) upload(file);
+  });
+
+  if (pick) pick.addEventListener('click', () => input.click());
+
+  if (removeForm) {
+    removeForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!window.confirm('Remove this photo?')) return;
+      try {
+        const data = new FormData();
+        data.append('_method', 'DELETE');
+        await send(removeForm.action, 'POST', data, 'The photo wasn’t removed. Please try again.');
+        show(null);
+        say('Photo removed.');
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+  }
+})();
+
+// Coach Reports: the box (or a members-only report row) opens the reports pop-up.
+// Members see their reports; non-members see how to get them. Without <dialog>
+// support the links simply jump to the right part of the page.
+(() => {
+  const dialog = document.querySelector('[data-reports-dialog]');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+
+  const open = (event) => {
+    event.preventDefault();
+    if (!dialog.open) dialog.showModal();
+  };
+
+  document.querySelectorAll('[data-reports-open]').forEach((link) => {
+    link.addEventListener('click', open);
+  });
+
+  document.querySelectorAll('[data-reports-panel]').forEach((panel) => {
+    panel.addEventListener('click', (event) => {
+      if (event.target.closest('a, button, summary, input, select, textarea, form')) return;
+      open(event);
+    });
+  });
+
+  dialog.querySelectorAll('[data-dialog-close]').forEach((button) => {
+    button.addEventListener('click', () => dialog.close());
+  });
+
+  // A tap on the dark area around the pop-up closes it.
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+})();

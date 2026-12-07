@@ -75,7 +75,27 @@
 
               <div class="coach-search-bar">
                 <div class="coach-search-bar__field">
-                  <label for="locationInput">Where</label>
+                  <label for="sportSelect">What sport?</label>
+                  <div class="coach-search-bar__control">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                      <path d="M2 12h20"></path>
+                    </svg>
+                    <select id="sportSelect" name="sport">
+                      <option value="" @selected(($filters['sport'] ?? '') === '')>All sports</option>
+                      @foreach (\App\Models\User::SPORTS as $sport)
+                        @php $slug = \App\Models\User::sportFilterValue($sport); @endphp
+                        <option value="{{ $slug }}" @selected(($filters['sport'] ?? '') === $slug)>{{ $sport }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+                </div>
+
+                <div class="coach-search-bar__divider" aria-hidden="true"></div>
+
+                <div class="coach-search-bar__field">
+                  <label for="locationInput">Where?</label>
                   <div class="coach-search-bar__control">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -103,26 +123,6 @@
                         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
                       </svg>
                     </button>
-                  </div>
-                </div>
-
-                <div class="coach-search-bar__divider" aria-hidden="true"></div>
-
-                <div class="coach-search-bar__field">
-                  <label for="sportSelect">Sport</label>
-                  <div class="coach-search-bar__control">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-                      <path d="M2 12h20"></path>
-                    </svg>
-                    <select id="sportSelect" name="sport">
-                      <option value="" @selected(($filters['sport'] ?? '') === '')>All sports</option>
-                      @foreach (\App\Models\User::SPORTS as $sport)
-                        @php $slug = \App\Models\User::sportFilterValue($sport); @endphp
-                        <option value="{{ $slug }}" @selected(($filters['sport'] ?? '') === $slug)>{{ $sport }}</option>
-                      @endforeach
-                    </select>
                   </div>
                 </div>
 

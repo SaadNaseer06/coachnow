@@ -366,6 +366,21 @@ class Coach extends Model
         return array_values(array_unique(array_filter(array_map('strval', $list))));
     }
 
+    /** "Soccer · Futsal": shown under the coach's name in listings. */
+    public function sportsLabel(): string
+    {
+        return implode(' · ', $this->sportsList());
+    }
+
+    /** The search's sport filter matches any sport the coach offers, not just the first. */
+    public function offersSport(string $slug): bool
+    {
+        $slug = strtolower(trim($slug));
+
+        return $slug === '' || collect($this->sportsList())
+            ->contains(fn (string $sport) => User::sportFilterValue($sport) === $slug);
+    }
+
     /**
      * @return list<string>
      */

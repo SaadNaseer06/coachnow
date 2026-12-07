@@ -46,9 +46,34 @@
             </div>
 
             <form id="coachSearchForm" onsubmit="return false;"
-              class="grid grid-cols-1 sm:grid-cols-[1.35fr_1.15fr_auto] gap-3 items-start">
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1.25fr_1fr_auto] gap-3 items-start">
 
-              <!-- 1. Where? -->
+              <!-- 1. What sport? -->
+              <div class="hero-field hero-field-sport flex flex-col relative z-[25]">
+                <label for="sportSelect" class="text-[11px] sm:text-xs font-semibold text-white mb-1.5 pl-1">What sport?</label>
+                <div
+                  class="relative flex items-center min-w-0 overflow-hidden bg-white rounded-xl h-12 sm:h-[50px] px-3 shadow-lg focus-within:ring-2 focus-within:ring-brand-red transition-all">
+                  <svg class="w-4 h-4 min-w-4 min-h-4 text-zinc-500 shrink-0 mr-2" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                  </svg>
+                  <select id="sportSelect" data-hero-sport
+                    class="min-w-0 flex-1 bg-transparent text-zinc-400 text-sm font-medium outline-none appearance-none cursor-pointer pr-7">
+                    <option value="" selected>Select a sport</option>
+                    @foreach (\App\Models\User::SPORTS as $sport)
+                      <option value="{{ \App\Models\User::sportFilterValue($sport) }}">{{ $sport }}</option>
+                    @endforeach
+                  </select>
+                  <svg class="w-3.5 h-3.5 text-zinc-500 absolute right-3 pointer-events-none" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 2. Where? -->
               <div class="hero-field hero-field-location flex flex-col relative z-[25]">
                 <label for="locationInput"
                   class="text-[11px] sm:text-xs font-semibold text-white mb-1.5 pl-1">Where?</label>
@@ -92,7 +117,7 @@
                 </button>
               </div>
 
-              <!-- 2. When? -->
+              <!-- 3. When? -->
               <div class="hero-field hero-field-when flex flex-col relative z-[25]">
                 <label for="whenInput" class="text-[11px] sm:text-xs font-semibold text-white mb-1.5 pl-1">When?</label>
                 <div class="relative z-30" data-dropdown="when">
@@ -139,7 +164,7 @@
                 </button>
               </div>
 
-              <!-- 3. Submit Button -->
+              <!-- 4. Submit Button -->
               <div class="hero-field-submit flex flex-col relative z-10 pt-0 sm:pt-[24px]">
                 <button type="submit" id="heroSearchBtn"
                   class="w-full sm:w-auto sm:min-w-[148px] h-12 sm:h-[50px] px-6 bg-brand-red hover:bg-brand-red-hover text-white font-bold text-sm rounded-xl shadow-brand-glow hover:-translate-y-0.5 transition-all flex items-center justify-center">
@@ -148,31 +173,8 @@
               </div>
 
               <!-- Collapsed filters -->
-              <div id="extraFilters" class="hidden sm:col-span-2 lg:col-span-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="flex flex-col">
-                  <label for="sportSelect" class="text-[11px] sm:text-xs font-semibold text-white mb-1.5 pl-1">Sport</label>
-                  <div
-                    class="relative flex items-center min-w-0 overflow-hidden bg-white rounded-xl h-12 sm:h-[50px] px-3 shadow-lg focus-within:ring-2 focus-within:ring-brand-red transition-all">
-                    <svg class="w-4 h-4 min-w-4 min-h-4 text-zinc-500 shrink-0 mr-2" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-                      <path d="M2 12h20"></path>
-                    </svg>
-                    <select id="sportSelect"
-                      class="min-w-0 flex-1 bg-transparent text-zinc-900 text-sm font-medium outline-none appearance-none cursor-pointer pr-7">
-                      <option value="" selected>All sports</option>
-                      @foreach (\App\Models\User::SPORTS as $sport)
-                        <option value="{{ \App\Models\User::sportFilterValue($sport) }}">{{ $sport }}</option>
-                      @endforeach
-                    </select>
-                    <svg class="w-3.5 h-3.5 text-zinc-500 absolute right-3 pointer-events-none" viewBox="0 0 24 24"
-                      fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </div>
-                </div>
+              <div id="extraFilters" class="hidden sm:col-span-2 lg:col-span-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1.25fr_1fr_auto] gap-3">
                 <div class="flex flex-col">
                   <label for="sessionTypeSelect" class="text-[11px] sm:text-xs font-semibold text-white mb-1.5 pl-1">Session Type</label>
                   <div

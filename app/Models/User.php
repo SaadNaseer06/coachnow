@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -37,6 +39,7 @@ class User extends Authenticatable
         'Swimming',
         'Pickleball',
         'Performance & Speed',
+        'Gym / Personal Training',
     ];
 
     public static function sportFilterValue(?string $sport): string
@@ -51,7 +54,7 @@ class User extends Authenticatable
             return 'fitness';
         }
 
-        return str_replace([' & ', ' '], ['-', '-'], $sport);
+        return Str::slug($sport);
     }
 
     /**
@@ -182,6 +185,28 @@ class User extends Authenticatable
     public function smsNumber(): ?string
     {
         return self::textableNumber($this->phone);
+    }
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (User $user) => $user->deleteStoredPhoto());
+    }
+
+    /** The player's own photo. Only they can open it, so the link needs their login. */
+    public function photoUrl(): ?string
+    {
+        if (blank($this->photo_path)) {
+            return null;
+        }
+
+        return route('account.photo.show', ['v' => substr(md5((string) $this->photo_path), 0, 8)]);
+    }
+
+    public function deleteStoredPhoto(): void
+    {
+        if (filled($this->photo_path)) {
+            Storage::disk('local')->delete($this->photo_path);
+        }
     }
 
     /** Text alerts are part of the Family membership; coaches get them only when switched on. */

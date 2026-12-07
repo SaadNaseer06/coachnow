@@ -921,6 +921,17 @@
     });
   }
 
+  // "Select a sport" reads as a placeholder until a sport is picked.
+  const heroSport = document.querySelector('[data-hero-sport]');
+  if (heroSport) {
+    const syncSport = () => {
+      heroSport.classList.toggle('text-zinc-400', !heroSport.value);
+      heroSport.classList.toggle('text-zinc-900', !!heroSport.value);
+    };
+    heroSport.addEventListener('change', syncSport);
+    syncSport();
+  }
+
   if (toggleFiltersBtn && extraFilters) {
     toggleFiltersBtn.addEventListener('click', () => {
       const isHidden = extraFilters.classList.contains('hidden');
@@ -1001,6 +1012,7 @@
       </div>
       <div class="p-5">
         <h3 class="text-[18px] font-semibold text-[#191615] leading-tight">${esc(coach.name)}</h3>
+        ${coach.sports ? `<p class="text-[13px] font-semibold text-brand-red mt-1" data-coach-sports>${esc(coach.sports)}</p>` : ''}
         <p class="text-[12px] text-zinc-500 mt-1.5 mb-4 font-light">${esc(coach.specialty)}</p>
         <div class="flex items-center gap-2.5 text-[12px] text-zinc-500 mb-4">
           <svg class="w-4 h-4 text-zinc-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>

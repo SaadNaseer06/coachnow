@@ -47,6 +47,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:athlete')->group(function () {
         Route::get('/player-dashboard', [PageController::class, 'playerDashboard'])->name('player-dashboard');
+        Route::get('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'show'])->name('account.photo.show');
+        Route::post('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'update'])->middleware('throttle:10,1')->name('account.photo.update');
+        Route::delete('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'destroy'])->name('account.photo.destroy');
         Route::post('/membership/checkout', [\App\Http\Controllers\SubscriptionController::class, 'checkout'])->name('subscription.checkout');
         Route::get('/membership/return', [\App\Http\Controllers\SubscriptionController::class, 'returnFromCheckout'])->name('subscription.return');
         Route::post('/membership', [\App\Http\Controllers\SubscriptionController::class, 'update'])->name('subscription.update');
