@@ -113,8 +113,11 @@
         @else
           <p class="coach-role text-zinc-400 mt-1 mb-3">{{ $coach->roleLabel() }}</p>
         @endif
-        @if ($coach->isCoachNowApproved() || $coach->isCoachNowVerified() || $coach->hasVerifiedBackgroundCheck())
-          <div class="flex flex-wrap gap-2 mb-3">
+        @if ($coach->isFoundingCoach() || $coach->isCoachNowApproved() || $coach->isCoachNowVerified() || $coach->hasVerifiedBackgroundCheck())
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            @if ($coach->isFoundingCoach())
+              <x-founding-badge />
+            @endif
             @if ($coach->isCoachNowApproved())
               <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border border-brand-red/50 bg-brand-red/15 text-[10px] text-white font-medium">CoachNow Approved</span>
             @endif

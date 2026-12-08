@@ -44,10 +44,13 @@ class TownsTest extends TestCase
 
     private function coach(string $name, array $towns = [], string $status = 'active', ?Location $park = null): Coach
     {
+        static $phone = 100;
+        $phone++;
+
         $user = new User;
         $user->forceFill([
             'name' => $name, 'email' => Str::slug($name).'-'.Str::random(5).'@example.test', 'password' => 'password',
-            'role' => User::ROLE_COACH, 'phone' => '(951) 555-0199', 'email_verified_at' => now(),
+            'role' => User::ROLE_COACH, 'phone' => '(951) 555-0'.$phone, 'email_verified_at' => now(),
         ])->save();
 
         $coach = new Coach;

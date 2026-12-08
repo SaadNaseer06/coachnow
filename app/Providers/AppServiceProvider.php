@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\ContactMessage;
 use App\Models\SessionRequest;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
@@ -20,6 +22,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Broadcast::routes(['middleware' => ['web', 'auth']]);
+
+        // Last sign-in, so the admin can spot inactive accounts. Doesn't count as an edit to the account.
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->user instanceof User) {
+                User::query()->whereKey($event->user->getKey())->toBase()->update(['last_login_at' => now()]);
+            }
+        });
 
         Event::listen(MessageSending::class, function (MessageSending $event) {
             $logo = public_path('assets/logo.png');

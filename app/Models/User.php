@@ -92,6 +92,8 @@ class User extends Authenticatable
             'subscription_ends_at' => 'datetime',
             'subscription_cancel_at_period_end' => 'boolean',
             'membership_complimentary' => 'boolean',
+            'membership_complimentary_until' => 'date',
+            'last_login_at' => 'datetime',
             'sms_opt_in' => 'boolean',
             'sms_opt_in_at' => 'datetime',
         ];
@@ -114,10 +116,32 @@ class User extends Authenticatable
         return $this->subscription_ends_at === null || $this->subscription_ends_at->isFuture();
     }
 
-    /** Full membership given free by an admin: never billed, never runs out. */
+    /** Family membership given free by an admin: never billed. Lasts until its end date, or for life. */
     public function isComplimentaryMember(): bool
     {
-        return $this->isAthlete() && (bool) $this->membership_complimentary;
+        return $this->isAthlete() && $this->hasComplimentaryMembership();
+    }
+
+    /**
+     * An admin gave this account (family or coach) a free membership that hasn't run out.
+     * No end date means a lifetime membership.
+     */
+    public function hasComplimentaryMembership(): bool
+    {
+        if (! $this->membership_complimentary) {
+            return false;
+        }
+
+        return $this->membership_complimentary_until === null
+            || $this->membership_complimentary_until->greaterThanOrEqualTo(now()->startOfDay());
+    }
+
+    /** "Lifetime" or "until Feb 13, 2027", for the admin lists. */
+    public function complimentaryMembershipLabel(): string
+    {
+        return $this->membership_complimentary_until === null
+            ? 'Lifetime'
+            : 'until '.$this->membership_complimentary_until->format('M j, Y');
     }
 
     /**

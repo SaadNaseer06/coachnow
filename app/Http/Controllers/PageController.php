@@ -56,6 +56,7 @@ class PageController extends Controller
                     'specialty' => $coach->specialty,
                     'ages' => $coach->ages ?? 'All ages',
                     'price' => (int) $coach->rate,
+                    'founding' => $coach->isFoundingCoach(),
                     'rating' => $coach->ratingLabel(),
                     'reviews' => $coach->hasReviews() ? (int) $coach->reviews_count : 0,
                     'image' => $coach->photoUrl(),

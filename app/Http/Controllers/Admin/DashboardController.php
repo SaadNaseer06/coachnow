@@ -127,6 +127,7 @@ class DashboardController extends Controller
             'coaches' => $coaches,
             'towns' => $towns,
             'flaggedCount' => $flaggedCount,
+            'possibleDuplicates' => $this->possibleDuplicates(User::ROLE_COACH),
             'filters' => [
                 'q' => $search,
                 'status' => $status,
@@ -586,19 +587,155 @@ class DashboardController extends Controller
     }
 
     /**
-     * Give a family full membership free of charge, or take it away again. Nothing is billed
-     * and it never runs out; a paid Stripe membership is left as it is.
+     * Give a family full membership free of charge for 1, 3, 6 or 12 months or for life, or take it
+     * away again. Nothing is billed; a paid Stripe membership is left as it is.
      */
     public function complimentaryMembership(Request $request, User $athlete): RedirectResponse
     {
         abort_unless($athlete->role === User::ROLE_ATHLETE, 404);
 
-        $on = $request->boolean('complimentary');
-        $athlete->forceFill(['membership_complimentary' => $on])->save();
+        return $this->grantComplimentaryMembership($request, $athlete, $athlete->name);
+    }
+
+    /** The same for a coach: free coach membership with full access, never charged. */
+    public function coachComplimentaryMembership(Request $request, Coach $coach): RedirectResponse
+    {
+        abort_unless($coach->user !== null, 404);
+
+        return $this->grantComplimentaryMembership($request, $coach->user, $coach->display_name);
+    }
+
+    private function grantComplimentaryMembership(Request $request, User $user, string $name): RedirectResponse
+    {
+        // The older on/off button posts complimentary=1/0: on means lifetime.
+        if (! $request->has('duration') && $request->has('complimentary')) {
+            $request->merge(['duration' => $request->boolean('complimentary') ? 'lifetime' : 'end']);
+        }
+
+        $data = $request->validate([
+            'duration' => ['required', Rule::in(['1', '3', '6', '12', 'lifetime', 'end'])],
+        ], [
+            'duration.in' => 'Choose 1, 3, 6 or 12 months, or Lifetime.',
+        ]);
+
+        if ($data['duration'] === 'end') {
+            $user->forceFill(['membership_complimentary' => false, 'membership_complimentary_until' => null])->save();
+
+            return back()->with('success', $name.'’s complimentary membership was ended.');
+        }
+
+        $until = $data['duration'] === 'lifetime' ? null : now()->addMonthsNoOverflow((int) $data['duration'])->startOfDay();
+        $user->forceFill(['membership_complimentary' => true, 'membership_complimentary_until' => $until?->toDateString()])->save();
+
+        return back()->with('success', $until === null
+            ? $name.' has a lifetime complimentary membership.'
+            : $name.' has a complimentary membership until '.$until->format('M j, Y').'.');
+    }
+
+    /** Founding Coach badge on or off. The date it was first given is kept while it's on. */
+    public function updateCoachFounding(Request $request, Coach $coach): RedirectResponse
+    {
+        $request->validate(['founding' => ['required', 'boolean']]);
+        $on = $request->boolean('founding');
+
+        $coach->forceFill(['founding_coach_at' => $on ? ($coach->founding_coach_at ?? now()) : null])->save();
 
         return back()->with('success', $on
-            ? $athlete->name.' now has a complimentary membership: every member feature, no charges.'
-            : $athlete->name.'’s complimentary membership was removed.');
+            ? $coach->display_name.' is now a Founding Coach.'
+            : $coach->display_name.'’s Founding Coach badge was removed.');
+    }
+
+    /**
+     * Remove a duplicate, inactive or unwanted coach: their login, profile, photo, availability,
+     * group sessions, reports, videos and past bookings. Coaches with anything coming up are
+     * paused first, which cancels those sessions.
+     */
+    public function destroyCoach(Coach $coach): RedirectResponse
+    {
+        $user = $coach->user;
+        abort_if($user?->isAdmin(), 404);
+
+        $upcoming = $this->upcomingCommitmentCount($coach) + $this->upcomingHostedCount($coach);
+        if ($upcoming > 0) {
+            return back()->withErrors([
+                'coach' => $coach->display_name.' has '.$upcoming.' upcoming session'.($upcoming === 1 ? '' : 's').'. Pause them first (that cancels their upcoming sessions), then remove the account.',
+            ]);
+        }
+
+        $files = collect([$coach->photo_path])
+            ->merge($coach->sharedVideos()->get()->flatMap(fn ($video) => [[$video->file_path, $video->disk], [$video->thumbnail_path, $video->disk]]))
+            ->filter();
+
+        $bookingCount = DB::transaction(function () use ($coach, $user) {
+            $bookingCount = Booking::query()->where('coach_id', $coach->id)->count();
+
+            // Bookings, availability, group sessions, reports, videos and request invites go with the coach.
+            $coach->towns()->detach();
+            $coach->delete();
+            $user?->delete();
+
+            return $bookingCount;
+        });
+
+        $files->each(function ($file) {
+            [$path, $disk] = is_array($file) ? $file : [$file, 'public'];
+            if (filled($path) && ! str_starts_with((string) $path, 'assets/') && ! str_starts_with((string) $path, 'http')) {
+                \Illuminate\Support\Facades\Storage::disk($disk ?: 'public')->delete($path);
+            }
+        });
+
+        return redirect()
+            ->route('admin.coaches')
+            ->with('success', $coach->display_name.'’s account was removed, with '.$bookingCount.' booking'.($bookingCount === 1 ? '' : 's').'.');
+    }
+
+    /**
+     * Accounts of the same kind that share a phone number (however it's written) or a name,
+     * keyed by user id, with the names of the accounts they match. Siblings on one parent's
+     * phone show up too, so the admin decides.
+     *
+     * @return array<int, list<string>>
+     */
+    private function possibleDuplicates(string $role): array
+    {
+        $users = User::query()->where('role', $role)->get(['id', 'name', 'phone']);
+        $groups = [];
+        foreach ($users as $user) {
+            $digits = substr((string) preg_replace('/\D+/', '', (string) $user->phone), -10);
+            if (strlen($digits) === 10) {
+                $groups['phone:'.$digits][] = $user;
+            }
+            $name = Str::lower(trim((string) preg_replace('/\s+/', ' ', (string) $user->name)));
+            if ($name !== '') {
+                $groups['name:'.$name][] = $user;
+            }
+        }
+
+        $matches = [];
+        foreach ($groups as $group) {
+            if (count($group) < 2) {
+                continue;
+            }
+            foreach ($group as $user) {
+                foreach ($group as $other) {
+                    if ($other->id !== $user->id) {
+                        $matches[$user->id][$other->id] = $other->name;
+                    }
+                }
+            }
+        }
+
+        return array_map(fn (array $names) => array_values($names), $matches);
+    }
+
+    /** Requested sessions this coach is hosting that haven't happened yet. */
+    private function upcomingHostedCount(Coach $coach): int
+    {
+        return SessionRequest::query()
+            ->where('host_coach_id', $coach->id)
+            ->whereIn('status', ['open', 'hosted', 'awaiting_deposit', 'confirmed'])
+            ->whereDate('session_date', '>=', now()->toDateString())
+            ->count();
     }
 
     public function athletes(Request $request): View
@@ -642,6 +779,7 @@ class DashboardController extends Controller
 
         return view('admin.athletes', [
             'athletes' => $athletes,
+            'possibleDuplicates' => $this->possibleDuplicates(User::ROLE_ATHLETE),
             'filters' => [
                 'q' => $search,
                 'activity' => $activity,

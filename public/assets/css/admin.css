@@ -981,3 +981,62 @@ body.admin-modal-open {
   }
 }
 
+
+/* Complimentary membership: how long + give (Athletes and Coaches lists). */
+.admin-comp-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 160px;
+}
+
+.admin-select.admin-select-sm {
+  height: 30px;
+  min-width: 0;
+  width: auto;
+  padding: 0 26px 0 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* Founding Coach in the admin list. */
+.admin-founding {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  min-width: 104px;
+  max-width: 118px;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #a16207;
+}
+
+.admin-founding svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.admin-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 170px;
+  max-width: 192px;
+}
+
+.admin-coach-actions form.inline {
+  display: inline-flex;
+}
+
+#coachesTable .admin-person > div {
+  min-width: 150px;
+  max-width: 165px;
+}
+
+#coachesTable .admin-person span {
+  overflow-wrap: anywhere;
+}

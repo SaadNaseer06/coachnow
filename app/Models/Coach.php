@@ -134,6 +134,7 @@ class Coach extends Model
             'stripe_onboarded_at' => 'datetime',
             'verified_at' => 'datetime',
             'approved_at' => 'datetime',
+            'founding_coach_at' => 'datetime',
             'last_active_at' => 'datetime',
             'photo_zoom' => 'float',
             'photo_focus_x' => 'float',
@@ -321,7 +322,15 @@ class Coach extends Model
      */
     public function hasMarketplaceAccess(): bool
     {
-        return $this->isPlusPlan() || self::freeMarketplaceActive();
+        return $this->isPlusPlan()
+            || self::freeMarketplaceActive()
+            || (bool) $this->user?->hasComplimentaryMembership();
+    }
+
+    /** Founding Coach badge, given by an admin (Lee, Dec 2026). Shown on Find a Coach, the home page and the profile. */
+    public function isFoundingCoach(): bool
+    {
+        return $this->founding_coach_at !== null;
     }
 
     /**

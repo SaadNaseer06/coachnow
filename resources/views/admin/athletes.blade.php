@@ -5,6 +5,19 @@
 @section('page_subtitle', 'Families and players booking training sessions')
 
 @section('content')
+@if ($errors->any())
+  <div class="admin-alert admin-alert--error" role="alert">
+    <div class="admin-alert__body">
+      <p class="admin-alert__label">Couldn’t save</p>
+      <ul class="admin-alert__list">
+        @foreach ($errors->all() as $error)
+          <li>{{ $error }}</li>
+        @endforeach
+      </ul>
+    </div>
+  </div>
+@endif
+
 <div class="admin-toolbar">
   <form method="GET" action="{{ route('admin.athletes') }}" class="admin-filters" data-auto-filter>
     <input class="admin-input" type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search athletes…" autocomplete="off">
@@ -49,7 +62,12 @@
                 <div class="admin-person-fallback">{{ $initials }}</div>
                 <div>
                   <strong>{{ $athlete->name }}</strong>
-                  <span>Player</span>
+                  <span>Player · Joined {{ $athlete->created_at?->format('M j, Y') ?? '—' }}</span>
+                  <span>Last sign-in: {{ $athlete->last_login_at ? $athlete->last_login_at->diffForHumans() : 'not recorded yet' }}</span>
+                  @if (! empty($possibleDuplicates[$athlete->id]))
+                    <span class="admin-badge admin-badge-amber" style="margin-top:4px" title="Same phone number or name as: {{ implode(', ', $possibleDuplicates[$athlete->id]) }}">Possible duplicate</span>
+                    <span style="font-size:11px">Matches {{ implode(', ', $possibleDuplicates[$athlete->id]) }}</span>
+                  @endif
                 </div>
               </div>
             </td>
@@ -68,17 +86,20 @@
             <td>
               <div class="flex flex-col items-start gap-1.5">
                 @if ($athlete->isComplimentaryMember())
-                  <span class="admin-badge admin-badge-green">Complimentary</span>
-                @elseif ($athlete->hasActiveSubscription())
-                  <span class="admin-badge admin-badge-green">Member</span>
+                  <span class="admin-badge admin-badge-green" style="white-space:nowrap">Complimentary {{ $athlete->membership_complimentary_until ? $athlete->complimentaryMembershipLabel() : '· Lifetime' }}</span>
+                  <form method="POST" action="{{ route('admin.athletes.complimentary', $athlete) }}">
+                    @csrf
+                    <input type="hidden" name="duration" value="end">
+                    <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm" style="white-space:nowrap" data-loading-text="Saving…">End complimentary</button>
+                  </form>
                 @else
-                  <span class="admin-badge admin-badge-zinc">Not a member</span>
+                  @if ($athlete->hasActiveSubscription())
+                    <span class="admin-badge admin-badge-green">Member</span>
+                  @else
+                    <span class="admin-badge admin-badge-zinc">Not a member</span>
+                  @endif
+                  @include('partials.admin.complimentary-form', ['action' => route('admin.athletes.complimentary', $athlete), 'label' => 'Make complimentary'])
                 @endif
-                <form method="POST" action="{{ route('admin.athletes.complimentary', $athlete) }}">
-                  @csrf
-                  <input type="hidden" name="complimentary" value="{{ $athlete->isComplimentaryMember() ? 0 : 1 }}">
-                  <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm" style="white-space:nowrap" data-loading-text="Saving…">{{ $athlete->isComplimentaryMember() ? 'End complimentary' : 'Make complimentary' }}</button>
-                </form>
               </div>
             </td>
             <td class="text-right">

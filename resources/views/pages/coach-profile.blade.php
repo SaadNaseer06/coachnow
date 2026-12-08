@@ -78,6 +78,9 @@
               </div>
 
               <div class="profile-summary-copy flex flex-col justify-center px-6 lg:px-8 py-6 text-white">
+                @if ($coach->isFoundingCoach())
+                  <div class="mb-2"><x-founding-badge class="founding-badge--lg" /></div>
+                @endif
                 <h2 class="text-[24px] lg:text-[27px] xl:text-[29px] font-semibold leading-tight mb-1">{{ $name }}</h2>
 
                 <p class="text-[12px] lg:text-[13px] text-white/85 mb-3">{{ $role }}</p>

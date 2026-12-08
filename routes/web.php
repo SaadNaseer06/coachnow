@@ -149,6 +149,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::patch('/coaches/{coach}', [DashboardController::class, 'updateCoach'])->name('coaches.update');
     Route::patch('/coaches/{coach}/status', [DashboardController::class, 'updateCoachStatus'])->name('coaches.status');
     Route::patch('/coaches/{coach}/approval', [DashboardController::class, 'updateCoachApproval'])->name('coaches.approval');
+    Route::patch('/coaches/{coach}/founding', [DashboardController::class, 'updateCoachFounding'])->name('coaches.founding');
+    Route::post('/coaches/{coach}/complimentary', [DashboardController::class, 'coachComplimentaryMembership'])->name('coaches.complimentary');
+    Route::delete('/coaches/{coach}', [DashboardController::class, 'destroyCoach'])->name('coaches.destroy');
     Route::get('/bookings', [DashboardController::class, 'bookings'])->name('bookings');
     Route::get('/locations', [DashboardController::class, 'locations'])->name('locations');
     Route::post('/locations', [DashboardController::class, 'storeLocation'])->name('locations.store');
