@@ -158,7 +158,9 @@ class AuthController extends Controller
 
             return redirect()
                 ->route('coach.profile')
-                ->with('success', 'Welcome! Finish your profile so an admin can approve your Find a Coach listing.');
+                ->with('success', Coach::approvalRequired()
+                    ? 'Welcome! Finish your profile so an admin can approve your Find a Coach listing.'
+                    : 'Welcome! Finish your profile and you’ll go live on Find a Coach as soon as you save it.');
         }
 
         return redirect()->to($user->dashboardPath());

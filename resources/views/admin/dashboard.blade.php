@@ -134,8 +134,13 @@
 <section class="admin-card">
   <div class="admin-card-header">
     <div>
-      <h2>Coach Approvals</h2>
-      <p>New applications waiting for review</p>
+      @if (\App\Models\Coach::approvalRequired())
+        <h2>Coach Approvals</h2>
+        <p>New applications waiting for review</p>
+      @else
+        <h2>New Coaches Not Live Yet</h2>
+        <p>Coaches go live on their own once their profile is complete. You can pause anyone from Coaches.</p>
+      @endif
     </div>
     <a href="{{ route('admin.coaches') }}" class="admin-btn admin-btn-ghost admin-btn-sm">Open queue</a>
   </div>
@@ -190,7 +195,7 @@
           </tr>
         @empty
           <tr>
-            <td colspan="5" class="text-center text-zinc-500 py-6">No pending coach applications.</td>
+            <td colspan="5" class="text-center text-zinc-500 py-6">{{ \App\Models\Coach::approvalRequired() ?'No pending coach applications.' : 'Every new coach is live.' }}</td>
           </tr>
         @endforelse
       </tbody>

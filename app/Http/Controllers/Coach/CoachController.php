@@ -14,6 +14,7 @@ use App\Models\SessionRequest;
 use App\Models\SharedVideo;
 use App\Models\SessionReport;
 use App\Models\User;
+use App\Services\AppMailer;
 use App\Services\SessionBookingService;
 use App\Services\OllamaReportService;
 use App\Services\TrainingNearYouService;
@@ -1155,13 +1156,15 @@ class CoachController extends Controller
             'title' => match ($coach->status) {
                 'active' => 'You’re live on Find a Coach',
                 'paused' => 'Your listing was paused',
-                'pending' => 'Your listing is pending review',
+                'pending' => Coach::approvalRequired() ? 'Your listing is pending review' : 'Finish your profile to go live',
                 default => 'Listing status updated',
             },
             'message' => match ($coach->status) {
-                'active' => 'An admin approved your profile. Athletes can now discover and book you.',
+                'active' => 'Your profile is live. Athletes can now discover and book you.',
                 'paused' => 'An admin paused your profile. You’re hidden from Find a Coach until reactivated.',
-                'pending' => 'Complete your profile, then wait for admin approval to go live.',
+                'pending' => Coach::approvalRequired()
+                    ? 'Complete your profile, then wait for admin approval to go live.'
+                    : 'Complete your profile and you’ll go live on Find a Coach as soon as you save.',
                 default => 'Your CoachNow listing status is now '.$coach->status.'.',
             },
             'profile_url' => route('coach.profile'),
@@ -1271,11 +1274,20 @@ class CoachController extends Controller
             $coach->forceFill(['approval_status' => 'flagged'])->save();
         }
 
-        $message = $coach->isProfileComplete()
-            ? ($coach->status === 'active'
-                ? 'Profile updated. Your Find a Coach card is live.'
-                : 'Profile saved. An admin will review and approve your listing.')
-            : 'Profile saved. Finish the remaining fields so an admin can approve you.';
+        $wentLive = $coach->publishIfReady();
+        if ($wentLive) {
+            app(AppMailer::class)->notifyCoachWentLive($coach);
+        }
+
+        $message = match (true) {
+            $wentLive => 'Profile saved. You’re now live on Find a Coach, so families can find and book you.',
+            $coach->status === 'active' => 'Profile updated. Your Find a Coach card is live.',
+            $coach->status === 'paused' => 'Profile saved. Your listing is paused, so you stay hidden from Find a Coach until an admin turns it back on.',
+            ! $coach->isReadyForListing() => Coach::approvalRequired()
+                ? 'Profile saved. Finish the remaining fields so an admin can approve you.'
+                : 'Profile saved. Add the remaining fields to go live on Find a Coach: '.implode(', ', $coach->missingListingFields()).'.',
+            default => 'Profile saved. An admin will review and approve your listing.',
+        };
 
         return redirect()
             ->route('coach.profile')

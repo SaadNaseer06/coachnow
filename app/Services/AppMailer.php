@@ -58,6 +58,21 @@ class AppMailer
         $this->deliver($admin, new CoachPendingReviewMail($coach));
     }
 
+    /**
+     * A coach went live on their own (no approval step): tell the admin, and confirm to the coach.
+     */
+    public function notifyCoachWentLive(Coach $coach): void
+    {
+        $coach->loadMissing('user');
+        $admin = (string) config('coachnow.admin_email');
+
+        if ($admin !== '') {
+            $this->deliver($admin, new CoachPendingReviewMail($coach, live: true));
+        }
+
+        $this->notifyCoachStatusChanged($coach, 'active');
+    }
+
     public function notifyCoachStatusChanged(Coach $coach, string $status): void
     {
         $coach->loadMissing('user');

@@ -741,6 +741,34 @@ class Coach extends Model
         })->values()->all();
     }
 
+    /**
+     * True when new coaches wait for an admin before going live (off by default since Dec 2026).
+     */
+    public static function approvalRequired(): bool
+    {
+        return (bool) config('coachnow.coaches.require_approval', false);
+    }
+
+    /**
+     * Puts a pending coach live on Find a Coach once their profile has everything an admin needs
+     * to publish it. Paused coaches stay paused: only an admin brings them back.
+     */
+    public function publishIfReady(): bool
+    {
+        if ($this->status !== 'pending' || self::approvalRequired()) {
+            return false;
+        }
+
+        $this->loadMissing('towns');
+        if (! $this->isReadyForListing()) {
+            return false;
+        }
+
+        $this->forceFill(['status' => 'active'])->save();
+
+        return true;
+    }
+
     public function isProfileComplete(): bool
     {
         return $this->isReadyForListing()

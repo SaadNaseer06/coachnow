@@ -34,6 +34,13 @@ return [
         'free_months' => (int) env('COACHNOW_FREE_MARKETPLACE_MONTHS', 3),
     ],
 
+    'coaches' => [
+        // Off (Lee, Dec 2026): a new coach goes live on Find a Coach as soon as their profile has
+        // everything an admin would need to publish it. Admins can still pause or hide anyone.
+        // Set COACHNOW_COACH_APPROVAL=true to hold new coaches for manual approval again.
+        'require_approval' => (bool) env('COACHNOW_COACH_APPROVAL', false),
+    ],
+
     'sms' => [
         // log = test mode: texts are only recorded (admin > Texts), nothing is sent.
         // twilio = real texts, once the Twilio keys and number are in .env.

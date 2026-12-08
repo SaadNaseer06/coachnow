@@ -538,7 +538,9 @@ class PageController extends Controller
 
         return redirect()
             ->route('coach.profile')
-            ->with('success', 'Application received! Finish your profile so an admin can approve your Find a Coach listing.');
+            ->with('success', Coach::approvalRequired()
+                ? 'Application received! Finish your profile so an admin can approve your Find a Coach listing.'
+                : 'Welcome to CoachNow! Finish your profile and you’ll go live on Find a Coach as soon as you save it.');
     }
 
     public function about(): View

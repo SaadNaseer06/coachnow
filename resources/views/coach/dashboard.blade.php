@@ -27,7 +27,11 @@
       <p class="admin-alert__label" data-coach-status-banner-label>{{ ($coach->status ?? '') === 'active' ? 'Polish your listing' : 'Finish your Find a Coach profile' }}</p>
       <p class="admin-alert__text" data-coach-status-banner-text>
         @if (($coach->status ?? '') === 'pending')
-          Complete your profile, then wait for admin approval to go live.
+          @if (\App\Models\Coach::approvalRequired())
+            Complete your profile, then wait for admin approval to go live.
+          @else
+            Complete your profile and you’ll go live on Find a Coach as soon as you save it.
+          @endif
         @elseif (($coach->status ?? '') === 'paused')
           Your listing is paused. Update your profile, then ask an admin to activate you.
         @else

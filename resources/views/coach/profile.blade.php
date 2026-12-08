@@ -66,10 +66,16 @@
     </div>
     @if ($coach->status === 'active')
       <p>You’re live on Find a Coach. Keep your photo, rate, and park up to date.</p>
-    @elseif ($isComplete)
-      <p>Your profile looks ready. Waiting on admin approval before you appear in search.</p>
+    @elseif ($coach->status === 'paused')
+      <p>Your listing is paused, so you’re hidden from Find a Coach. An admin can turn it back on.</p>
+    @elseif (\App\Models\Coach::approvalRequired())
+      @if ($isComplete)
+        <p>Your profile looks ready. Waiting on admin approval before you appear in search.</p>
+      @else
+        <p>Complete the fields below so an admin can approve your listing. Still needed: {{ implode(', ', $missingFields) }}.</p>
+      @endif
     @else
-      <p>Complete the fields below so an admin can approve your listing. Still needed: {{ implode(', ', $missingFields) }}.</p>
+      <p>Complete the fields below and save to go live on Find a Coach. Still needed: {{ implode(', ', $missingFields) }}.</p>
     @endif
   </div>
 
@@ -334,8 +340,12 @@
 
   <div class="coach-profile-actions">
     <p class="coach-profile-actions__note">
-      @if ($coach->status === 'pending')
+      @if ($coach->status === 'pending' && \App\Models\Coach::approvalRequired())
         Saving does not publish you. An admin still needs to approve.
+      @elseif ($coach->status === 'pending')
+        Once every required field is filled in, saving puts you live on Find a Coach.
+      @elseif ($coach->status === 'paused')
+        Your listing is paused. Saving keeps your changes, but you stay hidden until an admin turns it back on.
       @else
         Changes appear on Find a Coach after you save.
       @endif

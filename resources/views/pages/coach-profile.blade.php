@@ -31,7 +31,13 @@
 <main>
   @if (!empty($isOwnerPreview))
     <div class="bg-amber-50 border-b border-amber-200 text-amber-950 text-[13px] font-medium text-center px-4 py-2.5">
-      Preview only — your listing is not public until an admin approves it.
+      @if ($coach->status === 'paused')
+        Preview only — your listing is paused and hidden from families.
+      @elseif (\App\Models\Coach::approvalRequired())
+        Preview only — your listing is not public until an admin approves it.
+      @else
+        Preview only — finish your profile and save it to go live on Find a Coach.
+      @endif
     </div>
   @endif
   <section id="hero"
