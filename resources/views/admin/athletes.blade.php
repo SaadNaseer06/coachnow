@@ -29,6 +29,7 @@
           <th>Last Booking</th>
           <th>Preferred Park</th>
           <th>Status</th>
+          <th>Membership</th>
           <th><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -64,6 +65,22 @@
                 <span class="admin-badge admin-badge-green">Active</span>
               @endif
             </td>
+            <td>
+              <div class="flex flex-col items-start gap-1.5">
+                @if ($athlete->isComplimentaryMember())
+                  <span class="admin-badge admin-badge-green">Complimentary</span>
+                @elseif ($athlete->hasActiveSubscription())
+                  <span class="admin-badge admin-badge-green">Member</span>
+                @else
+                  <span class="admin-badge admin-badge-zinc">Not a member</span>
+                @endif
+                <form method="POST" action="{{ route('admin.athletes.complimentary', $athlete) }}">
+                  @csrf
+                  <input type="hidden" name="complimentary" value="{{ $athlete->isComplimentaryMember() ? 0 : 1 }}">
+                  <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm" style="white-space:nowrap" data-loading-text="Saving…">{{ $athlete->isComplimentaryMember() ? 'End complimentary' : 'Make complimentary' }}</button>
+                </form>
+              </div>
+            </td>
             <td class="text-right">
               <form method="POST" action="{{ route('admin.athletes.destroy', $athlete) }}" data-remove-athlete data-name="{{ $athlete->name }}" data-email="{{ $athlete->email }}" data-sessions="{{ $athlete->sessions_count ?? 0 }}">
                 @csrf
@@ -74,7 +91,7 @@
           </tr>
         @empty
           <tr>
-            <td colspan="8" class="text-center text-zinc-500 py-8">No athletes match these filters.</td>
+            <td colspan="9" class="text-center text-zinc-500 py-8">No athletes match these filters.</td>
           </tr>
         @endforelse
       </tbody>

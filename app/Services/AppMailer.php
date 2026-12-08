@@ -12,6 +12,7 @@ use App\Mail\MembershipConfirmedMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\SessionRequestAcceptedMail;
 use App\Mail\SessionRequestConfirmationMail;
+use App\Mail\SessionRequestForCoachMail;
 use App\Mail\SessionRequestJoinMail;
 use App\Mail\SessionRequestPlaceMail;
 use App\Mail\SeriesCancelledMail;
@@ -82,6 +83,23 @@ class AppMailer
     }
 
     /** Every family on the session, so anyone who asked to join early can arrange payment too. */
+    /**
+     * Tell coaches about a new session request straight away: by email, and by text for
+     * coaches who turned texts on. Returns how many coaches were told.
+     */
+    public function notifyCoachesOfNewRequest(SessionRequest $session): int
+    {
+        $coaches = $session->coachesToAlert();
+        $townName = $session->isTargeted() ? null : $session->areaTown()?->name;
+
+        foreach ($coaches as $coach) {
+            $this->deliver($coach->user->email, new SessionRequestForCoachMail($session, $coach, $townName));
+            $this->quietly(fn () => $this->texts->newRequestForCoach($session, $coach->user));
+        }
+
+        return $coaches->count();
+    }
+
     public function sendSessionRequestAccepted(SessionRequest $session): void
     {
         $session->loadMissing(['requester', 'hostCoach.user', 'players.user']);

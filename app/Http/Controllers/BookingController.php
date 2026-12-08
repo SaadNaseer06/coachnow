@@ -245,8 +245,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Join a public group session for one or more players. Non-members pay the fee first
-     * (booking-intent → confirm-booking); this books for members, free groups and sample mode.
+     * Join a coach's Open Group Session for one or more players. Family members only.
      */
     public function requestJoin(Request $request, CoachGroupSession $group, SessionBookingService $bookings): JsonResponse
     {
@@ -263,6 +262,13 @@ class BookingController extends Controller
         $coach = $group->coach;
         if (! $coach || $coach->status !== 'active') {
             return response()->json(['message' => 'That coach is not available.'], 422);
+        }
+
+        if (! $user->hasMemberAccess()) {
+            return response()->json([
+                'message' => SessionBookingService::groupMembersOnlyMessage(),
+                'membership_required' => true,
+            ], 403);
         }
 
         $players = $data['players'] ?? [$user->name];

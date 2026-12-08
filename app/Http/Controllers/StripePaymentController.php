@@ -6,6 +6,7 @@ use App\Models\BookingCheckout;
 use App\Models\Coach;
 use App\Models\User;
 use App\Services\BookingCheckoutService;
+use App\Services\SessionBookingService;
 use App\Services\StripeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,14 @@ class StripePaymentController extends Controller
         $coach = Coach::resolveFromPublicToken($data['coach']);
         if (! $coach || $coach->status !== 'active') {
             return response()->json(['message' => 'That coach is not available.'], 422);
+        }
+
+        // Open Group Sessions are for members: never take a payment for a join that can't happen.
+        if (! empty($data['group_session_id']) && ! $user->hasMemberAccess()) {
+            return response()->json([
+                'message' => SessionBookingService::groupMembersOnlyMessage(),
+                'membership_required' => true,
+            ], 403);
         }
 
         try {

@@ -670,7 +670,8 @@ class PageController extends Controller
             'slotsJson' => $slots,
             'focusGroupId' => $focusGroupId,
             'convenienceFee' => User::convenienceFeeFor(request()->user()),
-            'isMember' => (bool) request()->user()?->hasActiveSubscription(),
+            // Booking a coach's Open Group Session needs a Family membership.
+            'isMember' => (bool) request()->user()?->hasMemberAccess(),
             'feeWaiverLine' => User::feeWaiverLine(),
         ]);
     }
@@ -723,6 +724,7 @@ class PageController extends Controller
             ]),
             'convenienceFee' => User::convenienceFeeFor(request()->user()),
             'feeWaiverLine' => User::feeWaiverLine(),
+            'memberAccess' => (bool) request()->user()?->hasMemberAccess(),
         ]);
     }
 
@@ -734,8 +736,14 @@ class PageController extends Controller
             ->forAthlete($user->id)
             ->upcoming()
             ->with(['coach.user', 'location', 'groupSession'])
-            ->limit(8)
+            ->limit(16)
             ->get();
+
+        // Brothers and sisters booked on the same group session share one card.
+        $upcomingCards = $upcoming
+            ->groupBy(fn (Booking $b) => $b->group_session_id ? 'group-'.$b->group_session_id : 'booking-'.$b->id)
+            ->values()
+            ->take(8);
 
         $past = Booking::query()
             ->forAthlete($user->id)
@@ -872,17 +880,17 @@ class PageController extends Controller
             'user' => $user,
             'initials' => $initials,
             'upcomingBookings' => $upcoming,
+            'upcomingCards' => $upcomingCards,
             'pastBookings' => $past,
             'trainingHistory' => $trainingHistory,
             // Same layout for everyone; member panels show a locked preview for non-members.
             'memberAccess' => $user->hasMemberAccess(),
             'membership' => [
                 'active' => $user->hasActiveSubscription(),
+                'complimentary' => $user->isComplimentaryMember(),
                 'ends_at' => $user->subscription_ends_at?->format('M j, Y'),
                 'cancelling' => (bool) $user->subscription_cancel_at_period_end,
                 'price' => (float) config('coachnow.subscription.price', 10),
-                'fee' => (float) config('coachnow.payments.convenience_fee', 2),
-                'waiver' => User::feeWaiverLine(),
             ],
             'groupJoinedBookings' => $groupJoined,
             'pendingGroupJoins' => $pendingGroupJoins,
@@ -1049,10 +1057,6 @@ class PageController extends Controller
 
     public function requestSession(Request $request): View|RedirectResponse
     {
-        if (! $request->user()?->hasMemberAccess()) {
-            return view('pages.membership-required', ['feature' => 'Request a Session']);
-        }
-
         $locations = Location::query()
             ->where('status', 'live')
             ->withCount(['coaches' => fn ($q) => $q->where('status', 'active')])

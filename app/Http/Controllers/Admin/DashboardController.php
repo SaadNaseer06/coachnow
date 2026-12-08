@@ -585,6 +585,22 @@ class DashboardController extends Controller
             ->with('success', $athlete->name.'’s account was removed, with '.$bookingCount.' booking'.($bookingCount === 1 ? '' : 's').' and '.$requestCount.' request'.($requestCount === 1 ? '' : 's').'.');
     }
 
+    /**
+     * Give a family full membership free of charge, or take it away again. Nothing is billed
+     * and it never runs out; a paid Stripe membership is left as it is.
+     */
+    public function complimentaryMembership(Request $request, User $athlete): RedirectResponse
+    {
+        abort_unless($athlete->role === User::ROLE_ATHLETE, 404);
+
+        $on = $request->boolean('complimentary');
+        $athlete->forceFill(['membership_complimentary' => $on])->save();
+
+        return back()->with('success', $on
+            ? $athlete->name.' now has a complimentary membership: every member feature, no charges.'
+            : $athlete->name.'’s complimentary membership was removed.');
+    }
+
     public function athletes(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));

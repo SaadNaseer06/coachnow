@@ -211,12 +211,45 @@
   });
 })();
 
-// Cancel an upcoming booking. The coach handles any session money; the CoachNow fee stays.
+// Cancel an upcoming booking (or one child on a family card). The coach handles any session money.
 (() => {
   const root = document.querySelector('[data-player-bookings]');
   if (!root) return;
 
   const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+  const money = (value) => `$${Number.isInteger(value) ? value : value.toFixed(2)}`;
+  const joinNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] || ''));
+
+  // After one child is cancelled: players, price and total show only who is still booked.
+  function refreshFamilyCard(card) {
+    const rows = [...card.querySelectorAll('[data-booking-player]')];
+    const active = rows.filter((row) => row.dataset.cancelled !== '1');
+    const amounts = active.map((row) => Number(row.dataset.amount || 0));
+    const badge = card.querySelector('[data-booking-status]');
+
+    if (!active.length) {
+      card.classList.add('is-cancelled');
+      if (badge) {
+        badge.textContent = 'Cancelled';
+        badge.className = 'player-req-badge player-req-badge--zinc';
+      }
+      card.querySelector('.player-pay')?.remove();
+      return;
+    }
+
+    const players = card.querySelector('[data-family-players]');
+    if (players) players.textContent = joinNames(active.map((row) => row.dataset.name || 'Player'));
+    const price = card.querySelector('[data-family-price]');
+    if (price) {
+      price.textContent = new Set(amounts).size === 1
+        ? `${money(amounts[0])} per player`
+        : active.map((row) => `${row.dataset.name} ${money(Number(row.dataset.amount || 0))}`).join(' · ');
+    }
+    const total = card.querySelector('[data-family-total]');
+    if (total) total.textContent = money(amounts.reduce((sum, value) => sum + value, 0));
+    if (badge) badge.textContent = `Group · ${active.length} player${active.length === 1 ? '' : 's'}`;
+  }
 
   root.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-cancel-booking]');
@@ -224,15 +257,19 @@
 
     const reference = btn.getAttribute('data-reference');
     const fee = btn.getAttribute('data-fee');
+    // On a family card each child has their own Cancel button.
+    const playerName = btn.getAttribute('data-player-name') || '';
+    const playerRow = btn.closest('[data-booking-player]');
     if (!reference) return;
 
-    const message = 'Cancel this booking? Your coach will be notified. If you’ve already paid them, contact them about a refund.'
+    const message = (playerName ? `Cancel ${playerName}’s place? The other players stay booked. ` : 'Cancel this booking? ')
+      + 'Your coach will be notified. If you’ve already paid them, contact them about a refund.'
       + (fee ? ` The $${fee} CoachNow fee is non-refundable.` : '');
     const confirmed = window.CoachNowDialog?.confirm
       ? await window.CoachNowDialog.confirm({
-          title: 'Cancel booking?',
+          title: playerName ? `Cancel ${playerName}?` : 'Cancel booking?',
           message,
-          confirmLabel: 'Cancel booking',
+          confirmLabel: playerName ? `Cancel ${playerName}` : 'Cancel booking',
           cancelLabel: 'Keep booking',
         })
       : window.confirm(message);
@@ -254,20 +291,30 @@
       if (!res.ok) throw new Error(payload.message || 'Could not cancel this booking.');
 
       const card = btn.closest('[data-booking-card]');
-      card?.classList.add('is-cancelled');
-      const badge = card?.querySelector('[data-booking-status]');
-      if (badge) {
-        badge.textContent = 'Cancelled';
-        badge.className = 'player-req-badge player-req-badge--zinc';
+      if (playerRow && card) {
+        playerRow.classList.add('is-cancelled');
+        playerRow.dataset.cancelled = '1';
+        const state = document.createElement('span');
+        state.className = 'player-family-players__state';
+        state.textContent = 'Cancelled';
+        btn.replaceWith(state);
+        refreshFamilyCard(card);
+      } else {
+        card?.classList.add('is-cancelled');
+        const badge = card?.querySelector('[data-booking-status]');
+        if (badge) {
+          badge.textContent = 'Cancelled';
+          badge.className = 'player-req-badge player-req-badge--zinc';
+        }
+        btn.remove();
       }
-      btn.remove();
       if (window.CoachNowDialog?.alert) {
         await window.CoachNowDialog.alert({ title: 'Booking cancelled', message: payload.message || 'Booking cancelled.' });
       }
     } catch (error) {
       window.CoachNowBusy?.clearBusy(btn);
       btn.disabled = false;
-      btn.textContent = 'Cancel';
+      btn.textContent = playerName ? `Cancel ${playerName}` : 'Cancel';
       const msg = error.message || 'Could not cancel this booking.';
       if (window.CoachNowDialog?.alert) {
         await window.CoachNowDialog.alert({ title: 'Cancel failed', message: msg });

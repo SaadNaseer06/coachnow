@@ -254,6 +254,12 @@ class Booking extends Model
         return collect([$date, $time])->filter()->implode(' · ');
     }
 
+    /** What the family pays the coach for this booking (the coach's share, else the price). */
+    public function amountForCoach(): float
+    {
+        return (float) ($this->coach_payout_amount ?? $this->amount ?? 0);
+    }
+
     public function displayName(): string
     {
         return $this->athlete_name

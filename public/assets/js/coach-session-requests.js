@@ -959,7 +959,19 @@
     bindCardActions(card);
   });
 
-  loadLiveRequests();
+  // From the "New session request" email: /coach/dashboard?requests=open&request=CN-1234
+  const focusReference = new URLSearchParams(window.location.search).get('request');
+  function focusRequestedCard() {
+    if (!focusReference) return;
+    const card = list.querySelector(`[data-request-id="${CSS.escape(focusReference)}"]`);
+    if (!card) return;
+    openModal();
+    card.classList.add('is-focused');
+    card.scrollIntoView({ block: 'center' });
+  }
+
+  focusRequestedCard();
+  loadLiveRequests().then(focusRequestedCard);
   updateCountdowns();
   setInterval(() => {
     updateCountdowns();

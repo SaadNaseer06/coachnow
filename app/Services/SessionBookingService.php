@@ -17,6 +17,12 @@ use Illuminate\Validation\ValidationException;
 
 class SessionBookingService
 {
+    public static function groupMembersOnlyMessage(): string
+    {
+        return 'Open Group Sessions are for Family members. Become a member for $'
+            .number_format((float) config('coachnow.subscription.price', 10), 0).' per month to book.';
+    }
+
     /**
      * Put a request's places on the coach's calendar. Families pay the coach directly, so
      * CoachNow takes nothing here. The requester's booking holds the slot as pending while
@@ -298,8 +304,10 @@ class SessionBookingService
         return [
             'amount' => $price,
             'platform_fee_amount' => $fee,
+            // With the booking fee off there is nothing to waive, so no fee status at all.
             'fee_status' => match (true) {
                 $fee > 0 => $paymentIntentId ? 'paid' : 'sample',
+                User::bookingFee() <= 0 => null,
                 $price > 0 && $payer->hasActiveSubscription() => 'waived',
                 $price > 0 && User::feeWaivedUntil() => 'offer',
                 default => null,
@@ -481,6 +489,11 @@ class SessionBookingService
      */
     public function joinGroupSession(Coach $coach, User $athlete, int $groupSessionId, array $playerNames, ?string $paymentIntentId = null, ?float $feePerSession = null): array
     {
+        // Booking a coach's Open Group Session is a Family membership feature.
+        if (! $athlete->hasMemberAccess()) {
+            throw ValidationException::withMessages(['membership' => self::groupMembersOnlyMessage()]);
+        }
+
         $playerNames = array_values(array_unique(array_filter(array_map(
             fn ($name) => trim((string) $name),
             $playerNames

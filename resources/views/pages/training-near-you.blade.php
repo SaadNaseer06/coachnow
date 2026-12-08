@@ -9,6 +9,10 @@
 @endpush
 
 @section('content')
+@php
+  // Signed-in parents without a membership are asked to join before booking an open group.
+  $memberPrompt = (bool) auth()->user()?->isAthlete() && ! auth()->user()->hasMemberAccess();
+@endphp
 <main>
 
   <section id="hero"
@@ -184,7 +188,7 @@
                 </div>
                 <div class="tny-card__actions">
                   @if (!empty($item['joinable']) && !empty($item['book_url']))
-                    <a class="tny-btn tny-btn--primary" href="{{ auth()->check() ? $item['book_url'] : route('login').'?redirect='.urlencode($item['book_url']) }}">Book Now</a>
+                    <a class="tny-btn tny-btn--primary" href="{{ auth()->check() ? $item['book_url'] : route('login').'?redirect='.urlencode($item['book_url']) }}" @if($memberPrompt) data-member-only @endif>Book Now</a>
                   @elseif (!empty($item['share_url']))
                     <a class="tny-btn tny-btn--primary" href="{{ $item['share_url'] }}">View session</a>
                   @endif
@@ -272,6 +276,9 @@
     </div>
   </section>
 </main>
+@if ($memberPrompt)
+  @include('partials.membership-prompt')
+@endif
 @endsection
 
 @push('scripts')

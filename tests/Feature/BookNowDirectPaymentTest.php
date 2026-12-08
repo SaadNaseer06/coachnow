@@ -193,6 +193,9 @@ class BookNowDirectPaymentTest extends TestCase
 
     public function test_a_family_pays_one_fee_per_group_session_whatever_the_number_of_players(): void
     {
+        // Before December 2026 non-members could join open groups and paid the fee; that code
+        // stays so fees already paid are handled right, so the members-only check is off here.
+        config(['coachnow.subscription.gate_features' => false]);
         $group = $this->group();
         $this->payAndBook(['coach' => 'casey', ...$this->slot(time: '17:00'), 'group_session_id' => $group->id, 'players' => ['Ana', 'Ben', 'Cal']])
             ->assertCreated()->assertJsonPath('data.players', 3)->assertJsonPath('data.convenience_fee', 2)->assertJsonPath('data.due_to_coach', 75);
@@ -205,6 +208,9 @@ class BookNowDirectPaymentTest extends TestCase
 
     public function test_adding_a_player_to_the_same_group_session_is_not_charged_again(): void
     {
+        // Before December 2026 non-members could join open groups and paid the fee; that code
+        // stays so fees already paid are handled right, so the members-only check is off here.
+        config(['coachnow.subscription.gate_features' => false]);
         $group = $this->group();
         $body = ['coach' => 'casey', ...$this->slot(time: '17:00'), 'group_session_id' => $group->id];
         $this->payAndBook($body + ['players' => ['Ana']])->assertCreated();
@@ -219,6 +225,9 @@ class BookNowDirectPaymentTest extends TestCase
 
     public function test_free_sessions_have_no_fee(): void
     {
+        // Before December 2026 non-members could join open groups and paid the fee; that code
+        // stays so fees already paid are handled right, so the members-only check is off here.
+        config(['coachnow.subscription.gate_features' => false]);
         $group = $this->group(['price_per_player' => 0]);
 
         $this->startPayment(['coach' => 'casey', ...$this->slot(time: '17:00'), 'group_session_id' => $group->id, 'players' => ['Ana']])
@@ -235,7 +244,10 @@ class BookNowDirectPaymentTest extends TestCase
         $this->postJson('/api/bookings', ['coach' => 'casey', ...$this->slot()])->assertStatus(422)->assertJsonPath('requires_stripe', true);
         $this->postJson('/api/bookings', ['coach' => 'casey', ...$this->slot(), 'new_group' => true, 'players' => ['A', 'B']])->assertStatus(422);
         $this->postJson('/api/bookings/multi', ['coach' => 'casey', 'slots' => [$this->slot()]])->assertStatus(422);
-        $this->postJson("/api/group-sessions/{$group->id}/join", ['players' => ['A']])->assertStatus(422);
+        // Open groups are for members, so a non-member is asked to join rather than to pay.
+        $this->postJson("/api/group-sessions/{$group->id}/join", ['players' => ['A']])->assertForbidden()->assertJsonPath('membership_required', true);
+        $this->startPayment(['coach' => 'casey', ...$this->slot(time: '17:00'), 'group_session_id' => $group->id, 'players' => ['A']])
+            ->assertForbidden()->assertJsonPath('membership_required', true);
 
         // Missing keys on a live site is a setup problem, never free bookings.
         $this->stripe->on = false;
@@ -393,6 +405,9 @@ class BookNowDirectPaymentTest extends TestCase
 
     public function test_removing_one_player_keeps_the_fee_until_the_family_has_no_place_left(): void
     {
+        // Before December 2026 non-members could join open groups and paid the fee; that code
+        // stays so fees already paid are handled right, so the members-only check is off here.
+        config(['coachnow.subscription.gate_features' => false]);
         $group = $this->group();
         $this->payAndBook(['coach' => 'casey', ...$this->slot(time: '17:00'), 'group_session_id' => $group->id, 'players' => ['Ana', 'Ben']]);
         [$ana, $ben] = Booking::query()->orderBy('id')->get()->all();

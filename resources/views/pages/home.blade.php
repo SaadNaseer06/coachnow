@@ -299,7 +299,14 @@
           </div>
         </div>
 
+        @php
+          // Signed-in parents without a membership are asked to join before booking an open group.
+          $homeMemberPrompt = (bool) auth()->user()?->isAthlete() && ! auth()->user()->hasMemberAccess();
+        @endphp
         @if (!empty($featuredSessions))
+          @if ($homeMemberPrompt)
+            @include('partials.membership-prompt')
+          @endif
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
             @foreach ($featuredSessions as $item)
               @php
@@ -331,7 +338,7 @@
                   <p>{{ $item['location_name'] ?? 'Location TBD' }}</p>
                   <p class="text-[#191615] font-medium">{{ $item['price_label'] ?? '' }}</p>
                 </div>
-                <a href="{{ $ctaUrl }}" class="mt-4 inline-flex items-center justify-center h-10 rounded-full bg-brand-red hover:bg-brand-red-hover text-white text-[12px] font-medium transition-colors">
+                <a href="{{ $ctaUrl }}" class="mt-4 inline-flex items-center justify-center h-10 rounded-full bg-brand-red hover:bg-brand-red-hover text-white text-[12px] font-medium transition-colors" @if($homeMemberPrompt && ($item['kind'] ?? '') === 'group' && ! empty($item['joinable'])) data-member-only @endif>
                   @if (($item['kind'] ?? '') === 'group')
                     {{ !empty($item['joinable']) ? 'Book Now' : 'View session' }}
                   @else

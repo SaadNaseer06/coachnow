@@ -15,9 +15,8 @@
   data-coach="{{ $coach->publicToken() }}"
   data-coach-name="{{ $coach->display_name }}"
   data-rate="{{ (float) $coach->rate }}"
-  data-convenience-fee="{{ (float) ($convenienceFee ?? config('coachnow.payments.convenience_fee', 2)) }}"
+  data-convenience-fee="{{ (float) ($convenienceFee ?? 0) }}"
   data-member="{{ ($isMember ?? false) ? '1' : '' }}"
-  data-fee-waiver="{{ ($isMember ?? false) ? '' : ($feeWaiverLine ?? '') }}"
   data-focus-group="{{ $focusGroupId ?? '' }}"
   data-user-name="{{ auth()->user()?->name }}"
   data-group-rate="{{ $coach->offersGroupBooking() ? (float) $coach->group_rate : '' }}"
@@ -147,9 +146,8 @@
             <div id="sumSpotsRow" hidden><dt>Spots</dt><dd id="sumSpots">—</dd></div>
             <div><dt>Price</dt><dd id="sumPrice">${{ number_format((float) $coach->rate, 0) }}</dd></div>
             <div id="sumTotalRow" hidden><dt>Pay your coach</dt><dd id="sumTotal">—</dd></div>
-            <div id="sumFeeRow" hidden><dt>CoachNow fee</dt><dd id="sumFee">—</dd></div>
-            @if (! ($isMember ?? false) && ! empty($feeWaiverLine))
-              <div class="book-waiver"><dd>{{ $feeWaiverLine }}</dd></div>
+            @if (($convenienceFee ?? 0) > 0)
+              <div id="sumFeeRow" hidden><dt>CoachNow fee</dt><dd id="sumFee">—</dd></div>
             @endif
           </dl>
           <div class="book-mode" id="bookMode" role="radiogroup" aria-label="Session type" hidden>
@@ -167,6 +165,7 @@
             @endif
           </div>
           <p class="book-error" id="bookError" hidden></p>
+          @if (($convenienceFee ?? 0) > 0)
           <div id="bookPayPanel" class="book-pay-panel" hidden>
             <p class="book-hint" id="bookPayHint">Pay the CoachNow fee by card. You pay your coach directly for the sessions.</p>
             <div id="bookStripeMount" class="book-stripe-mount"></div>
@@ -174,6 +173,7 @@
             <button type="button" class="book-btn" id="bookPayConfirmBtn">Pay &amp; book</button>
             <button type="button" class="book-link" id="bookPayCancelBtn">Cancel payment</button>
           </div>
+          @endif
           <button type="button" class="book-btn" id="bookConfirmBtn" disabled>Confirm booking</button>
           <a href="{{ route('coach-profile', $coach) }}" class="book-link">Back to profile</a>
           <a href="{{ route('request-session', ['coach' => $coach->publicToken()]) }}" class="book-link">Or request an open session</a>
@@ -188,9 +188,19 @@
     </div>
   </section>
 </main>
+@unless ($isMember ?? false)
+  {{-- Open Group Sessions are for members: joining one opens this pop-up. --}}
+  @include('partials.membership-prompt')
+  @if (! empty($focusGroupId))
+    <span hidden data-member-prompt-auto="{{ route('book-coach', ['coach' => $coach->publicToken(), 'group' => $focusGroupId]) }}"></span>
+  @endif
+@endunless
+
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('assets/js/stripe-checkout.js') }}?v={{ @filemtime(public_path('assets/js/stripe-checkout.js')) ?: time() }}"></script>
+  @if (($convenienceFee ?? 0) > 0)
+    <script src="{{ asset('assets/js/stripe-checkout.js') }}?v={{ @filemtime(public_path('assets/js/stripe-checkout.js')) ?: time() }}"></script>
+  @endif
   <script src="{{ asset('assets/js/book-coach.js') }}?v={{ @filemtime(public_path('assets/js/book-coach.js')) ?: time() }}"></script>
 @endpush

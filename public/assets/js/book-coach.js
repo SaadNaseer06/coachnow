@@ -37,8 +37,6 @@
   // CoachNow's fee per session for non-members (0 for members). The session itself is paid to the coach.
   const convenienceFee = Number(root.dataset.convenienceFee || 0);
   const isMember = root.dataset.member === '1';
-  // Launch offer, e.g. "$2 booking fee waived through February 28". Empty when there's none.
-  const feeWaiver = root.dataset.feeWaiver || '';
   const coachName = root.dataset.coachName || 'your coach';
   const focusGroupId = root.dataset.focusGroup ? Number(root.dataset.focusGroup) : null;
   const userName = root.dataset.userName || '';
@@ -553,11 +551,10 @@
     sumTotal.textContent = breakdown !== money(session) ? `${money(session)} (${breakdown})` : money(session);
 
     if (!sumFeeRow || !sumFee) return;
+    // Only shown if a CoachNow booking fee is ever switched back on.
     const fee = session > 0 ? convenienceFee * sessions : 0;
-    sumFeeRow.hidden = !(fee > 0 || ((isMember || feeWaiver) && session > 0));
-    sumFee.textContent = fee > 0
-      ? (sessions > 1 ? `${money(fee)} (${sessions} × ${money(convenienceFee)})` : money(fee))
-      : (isMember ? 'None, you’re a member' : 'Waived');
+    sumFeeRow.hidden = !(fee > 0);
+    sumFee.textContent = sessions > 1 ? `${money(fee)} (${sessions} × ${money(convenienceFee)})` : money(fee);
   }
 
   function renderSessionList() {
@@ -791,6 +788,16 @@
   confirmBtn?.addEventListener('click', async () => {
     const first = usesPlayers() ? selected : basket[0];
     if (!first) return;
+    // Open Group Sessions are for Family members: ask non-members to join first.
+    if (isGroupSelection() && !isMember) {
+      const back = `${window.location.pathname}?group=${encodeURIComponent(selected.group_session_id)}`;
+      if (window.CoachNowMemberPrompt) {
+        window.CoachNowMemberPrompt.open(back);
+      } else {
+        showError('Open Group Sessions are for Family members. Become a member from your dashboard to book.');
+      }
+      return;
+    }
     confirmBtn.disabled = true;
     errorEl.hidden = true;
     try {

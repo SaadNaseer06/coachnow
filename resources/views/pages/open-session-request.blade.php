@@ -109,13 +109,6 @@
               @if (auth()->user()->isCoach() && $waiting)
                 <a href="{{ route('coach.dashboard', ['requests' => 'open']) }}" class="book-btn">View &amp; accept as coach</a>
               @endif
-            @elseif (! auth()->user()->hasMemberAccess())
-              <p class="book-hint">Joining session requests is part of the Family Membership.</p>
-              @include('partials.membership-terms')
-              <form method="POST" action="{{ route('subscription.checkout') }}">
-                @csrf
-                <button type="submit" class="book-btn">Become a member</button>
-              </form>
             @else
               @if ($needsPhone)
                 <label class="book-field-label" for="openRequestPhone">Your phone number</label>

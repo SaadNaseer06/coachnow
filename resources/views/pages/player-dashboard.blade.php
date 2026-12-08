@@ -250,7 +250,68 @@
             </div>
           </div>
           <div class="space-y-3" data-player-bookings>
-            @forelse ($upcomingBookings as $booking)
+            @forelse ($upcomingCards ?? collect($upcomingBookings)->map(fn ($b) => collect([$b])) as $card)
+              @php
+                $booking = $card->first();
+              @endphp
+              @if ($card->count() > 1)
+              @php
+                // Brothers and sisters on the same group session: one card, each child can still be cancelled.
+                $money = fn ($v) => '$'.(fmod((float) $v, 1.0) == 0.0 ? number_format((float) $v, 0) : number_format((float) $v, 2));
+                $familyNames = $card->map(fn ($b) => $b->displayName())->values();
+                $familyAmounts = $card->map(fn ($b) => $b->amountForCoach())->values();
+                $familyPay = $booking->coachContact();
+              @endphp
+              <div class="player-req-card player-req-card--family" data-booking-card data-family-card>
+                <div class="player-req-card__main">
+                  <div class="player-req-card__top">
+                    <span class="player-req-badge player-req-badge--hosted" data-booking-status>Group · {{ $card->count() }} players</span>
+                  </div>
+                  <p class="player-req-card__title">{{ $booking->session_type ?? 'Group session' }}</p>
+                  <dl class="player-family-facts">
+                    <div><dt>Date</dt><dd>{{ $booking->whenLabel() }}</dd></div>
+                    <div><dt>Location</dt><dd>{{ $booking->location?->label() ?? 'Field TBD' }}@if ($booking->location) · <a href="{{ $booking->location->directionsUrl() }}" target="_blank" rel="noopener" class="player-directions">Directions</a>@endif</dd></div>
+                    <div><dt>Coach</dt><dd>{{ $booking->coach?->display_name ?? 'Coach' }}</dd></div>
+                    <div><dt>Players</dt><dd data-family-players>{{ $familyNames->count() > 1 ? $familyNames->slice(0, -1)->implode(', ').' and '.$familyNames->last() : $familyNames->first() }}</dd></div>
+                    <div><dt>Price</dt><dd data-family-price>
+                      @if ($familyAmounts->unique()->count() === 1)
+                        {{ $money($familyAmounts->first()) }} per player
+                      @else
+                        {{ $card->map(fn ($b) => $b->displayName().' '.$money($b->amountForCoach()))->implode(' · ') }}
+                      @endif
+                    </dd></div>
+                    <div class="player-family-facts__total"><dt>Total to pay your coach</dt><dd data-family-total>{{ $money($familyAmounts->sum()) }}</dd></div>
+                  </dl>
+                  @if ($card->contains(fn ($b) => $b->status === 'pending'))
+                    <p class="player-req-card__sub">Waiting for the coach to confirm</p>
+                  @endif
+                  @if ($familyPay)
+                    <details class="player-pay">
+                      <summary>Pay your coach</summary>
+                      <p class="player-req-card__sub">You pay {{ $familyPay['name'] }} directly. They also handle cancellations and refunds for session payments.</p>
+                      @include('partials.message-coach', ['contact' => $familyPay])
+                    </details>
+                  @endif
+                  <ul class="player-family-players">
+                    @foreach ($card as $child)
+                      <li data-booking-player data-name="{{ $child->displayName() }}" data-amount="{{ $child->amountForCoach() }}">
+                        <span class="player-family-players__name">{{ $child->displayName() }}</span>
+                        @if (! $child->athleteCancelBlockReason(auth()->user()))
+                          <button
+                            type="button"
+                            class="player-req-cancel"
+                            data-cancel-booking
+                            data-reference="{{ $child->reference }}"
+                            data-player-name="{{ $child->displayName() }}"
+                            data-fee="{{ $child->fee_status === 'paid' ? number_format((float) $child->platform_fee_amount, 2) : '' }}"
+                          >Cancel {{ $child->displayName() }}</button>
+                        @endif
+                      </li>
+                    @endforeach
+                  </ul>
+                </div>
+              </div>
+              @else
               <div class="player-req-card" data-booking-card>
                 <div class="player-req-card__main">
                   <div class="player-req-card__top">
@@ -279,6 +340,7 @@
                   >Cancel</button>
                 @endif
               </div>
+              @endif
             @empty
               <div class="player-req-empty">
                 <p class="text-[14px] font-semibold text-white">No upcoming bookings</p>
@@ -561,13 +623,18 @@
       {{-- Sidebar --}}
       <aside class="space-y-6 lg:space-y-7">
         {{-- Family membership --}}
-        @php($ms = $membership ?? ['active' => false, 'price' => 10, 'fee' => 2, 'ends_at' => null, 'cancelling' => false])
+        @php($ms = ($membership ?? []) + ['active' => false, 'complimentary' => false, 'price' => 10, 'ends_at' => null, 'cancelling' => false])
         <article id="membership" class="player-panel motion-item motion-soft-up {{ $ms['active'] ? '' : 'player-panel--accent' }}">
           <p class="player-section-kicker">Membership</p>
-          @if ($ms['active'])
+          @if ($ms['complimentary'])
+            <h2 class="player-panel-title mb-2">Family Member</h2>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-0" data-membership-complimentary>
+              Complimentary membership: Open Group Sessions, coach reports and text alerts are on, with nothing to pay.
+            </p>
+          @elseif ($ms['active'])
             <h2 class="player-panel-title mb-2">Family Member</h2>
             <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">
-              No booking fees, session requests and coach reports are on.
+              Open Group Sessions, coach reports and text alerts are on.
               @if ($ms['cancelling'])
                 Canceled: no more charges, and your access ends {{ $ms['ends_at'] ?? 'at the end of this period' }}.
               @elseif ($ms['ends_at'])
@@ -587,8 +654,7 @@
           @else
             <h2 class="player-panel-title mb-2">Family Membership · ${{ number_format($ms['price'], 0) }}/mo</h2>
             <ul class="player-membership-perks">
-              <li>No ${{ number_format($ms['fee'], 0) }} fee per session</li>
-              <li>Request a Session &amp; join open requests</li>
+              <li>Book Open Group Sessions near you</li>
               <li>Coach development reports &amp; skill progress</li>
               <li>Text alerts for bookings, reminders &amp; changes</li>
             </ul>
@@ -597,7 +663,7 @@
               @csrf
               <button type="submit" class="player-req-cta player-req-cta--block">Become a member</button>
             </form>
-            <p class="text-[12px] text-zinc-500 mt-2">You can book coaches without a membership. The ${{ number_format($ms['fee'], 0) }} CoachNow fee per session then applies{{ ! empty($ms['waiver']) ? ' (currently '.lcfirst(substr($ms['waiver'], strpos($ms['waiver'], 'waived'))).')' : '' }}.</p>
+            <p class="text-[12px] text-zinc-500 mt-2">Booking a coach and requesting a session are free for everyone.</p>
           @endif
         </article>
 
@@ -773,7 +839,7 @@
       <div>
         <p class="text-[11px] uppercase tracking-[0.1em] text-brand-red font-bold mb-2">Family Membership</p>
         <h2 class="text-[1.35rem] sm:text-[1.5rem] font-semibold mb-2">Unlock deeper progress tracking</h2>
-        <p class="text-[13px] sm:text-[14px] text-zinc-400 leading-[1.65] font-light max-w-xl">Coach reports, skill progress and session requests — and no ${{ number_format((float) ($membership['fee'] ?? 2), 0) }} booking fees — for ${{ number_format((float) ($membership['price'] ?? 10), 0) }}/month.</p>
+        <p class="text-[13px] sm:text-[14px] text-zinc-400 leading-[1.65] font-light max-w-xl">Open Group Sessions, coach reports and skill progress, for ${{ number_format((float) ($membership['price'] ?? 10), 0) }}/month.</p>
       </div>
       <a href="#membership" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-brand-red hover:bg-brand-red-hover text-white text-sm font-semibold shadow-brand-glow transition-all shrink-0">See membership</a>
     </section>

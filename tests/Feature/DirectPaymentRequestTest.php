@@ -144,19 +144,17 @@ class DirectPaymentRequestTest extends TestCase
         $this->assertSame('pending', $session->players()->first()->status);
     }
 
-    public function test_a_nonmember_cannot_submit_or_join(): void
+    public function test_a_nonmember_can_submit_and_join_requests(): void
     {
+        // Request a Session is open to every parent account since December 2026.
         $nonmember = $this->member('Nora Nonmember');
         $nonmember->forceFill(['subscription_status' => null, 'subscription_ends_at' => null])->save();
 
-        $this->actingAs($nonmember)->postJson('/api/session-requests', [
-            'location_name' => 'Test Park',
-            'session_date' => '2026-11-20',
-            'session_type' => 'Skills Training — Group Session',
-            'sport' => User::SPORTS[0],
-        ])->assertForbidden();
+        $this->actingAs($nonmember)->get('/request-session')->assertOk()->assertDontSee('is part of the Family Membership');
+        $own = $this->postRequest($nonmember);
+        $this->assertSame($nonmember->id, $own->requester_id);
 
-        $this->join($this->postRequest($this->member()), $nonmember)->assertForbidden();
+        $this->join($this->postRequest($this->member()), $nonmember)->assertSuccessful();
     }
 
     public function test_a_phone_number_is_needed_so_the_coach_can_reach_the_family(): void
@@ -584,13 +582,14 @@ class DirectPaymentRequestTest extends TestCase
         Mail::assertSent(MembershipConfirmedMail::class, 1);
     }
 
-    public function test_the_membership_page_states_the_billing_terms(): void
+    public function test_the_membership_prompt_states_the_billing_terms(): void
     {
         $parent = $this->member();
         $parent->forceFill(['subscription_status' => null, 'subscription_ends_at' => null])->save();
 
-        $this->actingAs($parent)->get('/request-session')
+        $this->actingAs($parent)->get('/training-near-you')
             ->assertOk()
+            ->assertSee('data-member-prompt', false)
             ->assertSee('$10 per month.', false)
             ->assertSee('Renews automatically until you cancel.')
             ->assertSee('Nov 10, 2026')

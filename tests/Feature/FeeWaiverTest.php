@@ -80,8 +80,9 @@ class FeeWaiverTest extends TestCase
         $this->at('2026-12-05 10:00');
         $parent = $this->family();
 
+        // The booking page no longer advertises the offer (the fee itself was removed in December 2026).
         $this->actingAs($parent)->get('/book/casey')->assertOk()
-            ->assertSee('$2 booking fee waived through February 28')
+            ->assertDontSee('booking fee waived')
             ->assertSee('data-convenience-fee="0"', false);
 
         $this->postJson('/api/stripe/booking-intent', $this->slot('2026-12-08'))->assertOk()->assertJsonPath('data.requires_payment', false);
@@ -132,12 +133,5 @@ class FeeWaiverTest extends TestCase
 
         config(['coachnow.payments.fee_waived_until' => '2027-03-31']);
         $this->assertSame('$2 booking fee waived through March 31', User::feeWaiverLine());
-    }
-
-    public function test_other_pages_mention_it(): void
-    {
-        $this->at('2026-12-05 10:00');
-        $this->get('/faq')->assertOk()->assertSee('Launch offer: $2 booking fee waived through February 28.');
-        $this->actingAs($this->family())->get('/player-dashboard')->assertOk()->assertSee('currently waived through February 28');
     }
 }

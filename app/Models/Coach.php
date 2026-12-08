@@ -250,6 +250,18 @@ class Coach extends Model
             : (string) ($this->location?->area ?: ($this->location?->name ?: ''));
     }
 
+    /** The coach ticked this town, or (with no towns ticked yet) their primary park is in it. */
+    public function servesTown(Town $town): bool
+    {
+        if ($this->towns->isNotEmpty()) {
+            return $this->towns->contains(fn (Town $t) => (int) $t->id === (int) $town->id);
+        }
+
+        $park = Str::lower(trim(($this->location?->name ?? '').' '.($this->location?->area ?? '')));
+
+        return $park !== '' && str_contains($park, Str::lower($town->name));
+    }
+
     /** Nearest of the coach's towns (or primary park) to a point, for "sorted by distance". */
     public function distanceMilesFrom(float $lat, float $lng): ?float
     {

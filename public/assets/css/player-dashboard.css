@@ -1483,3 +1483,84 @@ a.player-history-item {
 .player-avatar__link {
   line-height: 1.3;
 }
+
+/* —— One card for brothers and sisters on the same group session —— */
+.player-family-facts {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.player-family-facts > div {
+  display: grid;
+  grid-template-columns: minmax(88px, auto) 1fr;
+  gap: 10px;
+}
+
+.player-family-facts dt {
+  color: #a1a1aa;
+  font-weight: 500;
+}
+
+.player-family-facts dd {
+  margin: 0;
+  color: #e4e4e7;
+  min-width: 0;
+}
+
+.player-family-facts__total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.player-family-facts__total dt,
+.player-family-facts__total dd {
+  color: #fff;
+  font-weight: 700;
+}
+
+.player-family-players {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-family-players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.player-family-players__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.player-family-players li.is-cancelled .player-family-players__name {
+  color: #a1a1aa;
+  text-decoration: line-through;
+}
+
+.player-family-players__state {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a1a1aa;
+}
+
+@media (max-width: 420px) {
+  .player-family-facts > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

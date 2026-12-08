@@ -65,8 +65,6 @@
             <span><strong>Available spaces:</strong> {{ $meta['spots_remaining'] }}</span>
             @if($convenienceFee > 0)
               <span><strong>CoachNow fee:</strong> ${{ number_format($convenienceFee, 0) }} for the session</span>
-            @elseif(! empty($feeWaiverLine) && ! auth()->user()?->hasActiveSubscription())
-              <span><strong>CoachNow fee:</strong> {{ $feeWaiverLine }}</span>
             @endif
           </div>
         </div>
@@ -78,7 +76,11 @@
           @if ($meta['joinable'])
             <p class="book-hint" style="margin-bottom:1rem">{{ $meta['spots_remaining'] }} spot{{ $meta['spots_remaining'] === 1 ? '' : 's' }} left. Choose how many players on the next screen. You pay the coach directly{{ $convenienceFee > 0 ? ', plus one CoachNow fee for the session' : '' }}.</p>
             @auth
-              @if(auth()->user()->isAthlete())
+              @if(auth()->user()->isAthlete() && ! ($memberAccess ?? false))
+                {{-- Open Group Sessions are for Family members. --}}
+                <a href="{{ $bookUrl }}" class="book-btn" data-member-only>Join Group Session</a>
+                <p class="book-hint" style="margin-top:.75rem">Open Group Sessions are for Family members (${{ number_format((float) config('coachnow.subscription.price', 10), 0) }}/month).</p>
+              @elseif(auth()->user()->isAthlete())
                 <a href="{{ $bookUrl }}" class="book-btn">Join Group Session</a>
               @else
                 <p class="book-hint">Sign in as a parent/player account to join.</p>
@@ -97,4 +99,7 @@
     </div>
   </section>
 </main>
+@if (auth()->user()?->isAthlete() && ! ($memberAccess ?? false))
+  @include('partials.membership-prompt')
+@endif
 @endsection

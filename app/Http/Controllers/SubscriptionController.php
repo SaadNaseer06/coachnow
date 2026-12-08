@@ -9,16 +9,19 @@ use Illuminate\Http\Request;
 use Stripe\Exception\ApiErrorException;
 
 /**
- * Parent "Family membership" ($10/mo): no $2 booking fees, session requests, coach reports.
+ * Parent "Family membership" ($10/mo): books Open Group Sessions, coach reports, text alerts.
  */
 class SubscriptionController extends Controller
 {
     public function checkout(Request $request, StripeService $stripe): RedirectResponse
     {
         $user = $this->parent($request);
+        // Where to land afterwards, e.g. the group session they were booking.
+        $returnTo = $this->returnPath($request->input('return_to'));
+        $request->session()->put('membership.return_to', $returnTo);
 
         if ($user->hasActiveSubscription()) {
-            return redirect()->route('player-dashboard')->with('success', 'Your Family membership is already active.');
+            return redirect($returnTo ?? route('player-dashboard'))->with('success', 'Your Family membership is already active.');
         }
 
         // Sample mode only: activate a one-month membership so flows can be tested. Anything
@@ -34,14 +37,16 @@ class SubscriptionController extends Controller
                 'subscription_cancel_at_period_end' => false,
             ])->save();
 
-            return redirect()->route('player-dashboard')->with('success', 'Family membership activated (sample mode — no charge).');
+            $request->session()->forget('membership.return_to');
+
+            return redirect($returnTo ?? route('player-dashboard'))->with('success', 'Family membership activated (sample mode — no charge).');
         }
 
         try {
             $session = $stripe->createSubscriptionCheckout(
                 $user,
                 route('subscription.return', absolute: true).'?session_id={CHECKOUT_SESSION_ID}',
-                route('player-dashboard', absolute: true).'#membership'
+                $returnTo ? url($returnTo) : route('player-dashboard', absolute: true).'#membership'
             );
         } catch (ApiErrorException $e) {
             report($e);
@@ -65,10 +70,12 @@ class SubscriptionController extends Controller
             }
         }
 
-        return redirect()->route('player-dashboard')->with(
+        $returnTo = $this->returnPath($request->session()->pull('membership.return_to'));
+
+        return redirect($returnTo ?? route('player-dashboard'))->with(
             'success',
             $user->fresh()->hasActiveSubscription()
-                ? 'Welcome to the Family membership — no more booking fees.'
+                ? 'Welcome to the Family membership. Open Group Sessions, coach reports and text alerts are on.'
                 : 'Payment received. Your membership will show as active in a moment.'
         );
     }
@@ -80,6 +87,10 @@ class SubscriptionController extends Controller
     {
         $user = $this->parent($request);
         $cancel = $request->boolean('cancel');
+
+        if ($user->isComplimentaryMember()) {
+            return back()->with('success', 'Your membership is complimentary, so there’s nothing to cancel or pay.');
+        }
 
         if ($stripe->enabled() && filled($user->stripe_subscription_id)) {
             try {
@@ -98,6 +109,19 @@ class SubscriptionController extends Controller
         return back()->with('success', $cancel
             ? 'Membership cancelled. Your benefits continue until '.($endsAt ?? 'the end of this period').'.'
             : 'Membership renewed — it will continue automatically.');
+    }
+
+    /** A path on this site ("/book/lee?group=3"), never another site. */
+    private function returnPath(mixed $path): ?string
+    {
+        $path = is_string($path) ? trim($path) : '';
+        $unsafe = str_starts_with($path, '//') || str_contains($path, '\\') || strpbrk($path, "\r\n") !== false;
+
+        if ($path === '' || strlen($path) > 500 || ! str_starts_with($path, '/') || $unsafe) {
+            return null;
+        }
+
+        return $path;
     }
 
     private function parent(Request $request): User

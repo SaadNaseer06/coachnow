@@ -15,6 +15,7 @@ use App\Services\SessionBookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -74,10 +75,7 @@ class SessionRequestController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if (! $request->user()?->hasMemberAccess()) {
-            return response()->json(['message' => 'Session requests are part of the Family Membership.', 'membership_required' => true], 403);
-        }
-
+        // Open to every parent account (the route is parents-only); no membership needed.
         $data = $request->validate([
             'location_id' => ['nullable', 'string'],
             'location_name' => ['required', 'string', 'max:120'],
@@ -206,6 +204,7 @@ class SessionRequestController extends Controller
         $payload = $session->toPortalArray();
         $this->broadcastSessionRequest($payload, 'created');
         app(AppMailer::class)->sendSessionRequestConfirmation($session);
+        $this->alertCoachesAfterResponse((int) $session->id);
 
         return response()->json(['data' => $payload], 201);
     }
@@ -425,10 +424,7 @@ class SessionRequestController extends Controller
      */
     public function join(Request $request, string $reference): JsonResponse
     {
-        if (! $request->user()?->hasMemberAccess()) {
-            return response()->json(['message' => 'Joining session requests is part of the Family Membership.', 'membership_required' => true], 403);
-        }
-
+        // Part of Request a Session, so open to every parent account too.
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
             'phone' => [Rule::requiredIf(blank($request->user()->phone)), 'nullable', 'string', 'max:40', new PhoneNumber],
@@ -667,6 +663,24 @@ class SessionRequestController extends Controller
         }
 
         return $user->isCoach() ? $session->toCoachPortalArray($coach) : $session->toFamilyPortalArray($user);
+    }
+
+    /**
+     * Email (and text) the coaches who can take a new request once the family's page has its
+     * answer, so a long list of coaches never slows them down. Sent once per request.
+     */
+    private function alertCoachesAfterResponse(int $sessionId): void
+    {
+        app()->terminating(function () use ($sessionId) {
+            if (! Cache::add('session-request-coach-alert:'.$sessionId, true, now()->addDay())) {
+                return;
+            }
+
+            $session = SessionRequest::query()->find($sessionId);
+            if ($session && $session->status === 'open') {
+                app(AppMailer::class)->notifyCoachesOfNewRequest($session);
+            }
+        });
     }
 
     private function savePhone(User $user, ?string $phone): void

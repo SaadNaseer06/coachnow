@@ -91,17 +91,22 @@ class User extends Authenticatable
             'password' => 'hashed',
             'subscription_ends_at' => 'datetime',
             'subscription_cancel_at_period_end' => 'boolean',
+            'membership_complimentary' => 'boolean',
             'sms_opt_in' => 'boolean',
             'sms_opt_in_at' => 'datetime',
         ];
     }
 
     /**
-     * Family membership is active: paid (or trialing) and the current period hasn't ended.
-     * A membership cancelled "at period end" stays active until that date.
+     * Family membership is active: complimentary, or paid (or trialing) and the current period
+     * hasn't ended. A membership cancelled "at period end" stays active until that date.
      */
     public function hasActiveSubscription(): bool
     {
+        if ($this->isComplimentaryMember()) {
+            return true;
+        }
+
         if (! in_array($this->subscription_status, ['active', 'trialing'], true)) {
             return false;
         }
@@ -109,8 +114,14 @@ class User extends Authenticatable
         return $this->subscription_ends_at === null || $this->subscription_ends_at->isFuture();
     }
 
+    /** Full membership given free by an admin: never billed, never runs out. */
+    public function isComplimentaryMember(): bool
+    {
+        return $this->isAthlete() && (bool) $this->membership_complimentary;
+    }
+
     /**
-     * Member-only features (session requests, coach reports). Can be switched off
+     * Member-only features (booking Open Group Sessions, coach reports). Can be switched off
      * with COACHNOW_GATE_MEMBER_FEATURES=false while testing.
      */
     public function hasMemberAccess(): bool
@@ -118,16 +129,22 @@ class User extends Authenticatable
         return ! config('coachnow.subscription.gate_features', true) || $this->hasActiveSubscription();
     }
 
+    /** The per-session CoachNow booking fee, if one is set. Removed (0) since December 2026. */
+    public static function bookingFee(): float
+    {
+        return max(0.0, (float) config('coachnow.payments.convenience_fee', 0));
+    }
+
     /**
-     * $2 CoachNow fee per session booked, waived for members.
+     * CoachNow fee per session booked: none while the fee is off, and never for members.
      */
     public static function convenienceFeeFor(?self $user): float
     {
-        if ($user?->hasActiveSubscription() || self::feeWaivedUntil()) {
+        if (self::bookingFee() <= 0 || $user?->hasActiveSubscription() || self::feeWaivedUntil()) {
             return 0.0;
         }
 
-        return (float) config('coachnow.payments.convenience_fee', 2);
+        return self::bookingFee();
     }
 
     /**
@@ -145,7 +162,7 @@ class User extends Authenticatable
     public static function feeWaivedUntil(): ?\Illuminate\Support\Carbon
     {
         $until = config('coachnow.payments.fee_waived_until');
-        if (blank($until)) {
+        if (blank($until) || self::bookingFee() <= 0) {
             return null;
         }
 
@@ -159,7 +176,7 @@ class User extends Authenticatable
     {
         $until = self::feeWaivedUntil();
 
-        return $until ? '$'.number_format((float) config('coachnow.payments.convenience_fee', 2), 0).' booking fee waived through '.$until->format('F j') : null;
+        return $until ? '$'.number_format(self::bookingFee(), 0).' booking fee waived through '.$until->format('F j') : null;
     }
 
     /**

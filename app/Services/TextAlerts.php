@@ -120,6 +120,16 @@ class TextAlerts
         $this->text($first->athlete, $body, 'session_rescheduled');
     }
 
+    /** A new session request a coach can take (only sent if coach texts are switched on). */
+    public function newRequestForCoach(SessionRequest $session, User $coach): void
+    {
+        $sport = filled($session->sport) ? $session->sport.' ' : '';
+        $where = \App\Mail\SessionRequestForCoachMail::locationLabel($session);
+        $link = \App\Mail\SessionRequestForCoachMail::acceptUrl($session);
+
+        $this->text($coach, "CoachNow: New {$sport}session request - {$session->session_type}, {$session->whenLabel()} at {$where}. View & accept: {$link}", 'coach_new_request');
+    }
+
     /** A coach took on a session request: the families on it hear straight away. */
     public function sessionRequestAccepted(SessionRequest $session, User $parent): void
     {

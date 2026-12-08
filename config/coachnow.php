@@ -52,7 +52,7 @@ return [
     ],
 
     'subscription' => [
-        // Parent "Family membership": waives the $2 fee, unlocks session requests + coach reports.
+        // Parent "Family membership": books Open Group Sessions, coach reports + skill progress, text alerts.
         'price' => (float) env('COACHNOW_PARENT_SUBSCRIPTION_PRICE', 10),
         'name' => env('COACHNOW_PARENT_SUBSCRIPTION_NAME', 'CoachNow Family Membership'),
         // false = everyone can use member features (handy while testing); the fee waiver still needs a membership.
@@ -62,12 +62,12 @@ return [
     'payments' => [
         // When true: no Stripe. Bookings and memberships are samples (testing only).
         'sample_mode' => filter_var(env('COACHNOW_SAMPLE_PAYMENTS', false), FILTER_VALIDATE_BOOL),
-        // Families pay the coach directly. Non-members pay CoachNow this fee per session booked
-        // on Book Now (per session, not per player). Members don't pay it.
-        'convenience_fee' => (float) env('COACHNOW_CONVENIENCE_FEE', 2),
-        // Launch offer: nobody pays the fee on bookings made up to the end of this day (site time).
-        // It comes back for non-members the day after. Empty = no offer.
-        'fee_waived_until' => env('COACHNOW_FEE_WAIVED_UNTIL', '2027-02-28'),
+        // Families pay the coach directly. The per-session CoachNow booking fee was removed in
+        // December 2026 at Lee's request (0 = no fee anywhere). The code stays only so fees
+        // already paid can still be refunded.
+        'convenience_fee' => (float) env('COACHNOW_CONVENIENCE_FEE', 0),
+        // Old launch offer for that fee. Empty = no offer.
+        'fee_waived_until' => env('COACHNOW_FEE_WAIVED_UNTIL'),
         // Parents may cancel direct/group bookings up to this many hours before start. The coach
         // handles any session money; the CoachNow fee is non-refundable when the parent cancels.
         'cancel_cutoff_hours' => (int) env('COACHNOW_CANCEL_CUTOFF_HOURS', 24),

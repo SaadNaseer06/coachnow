@@ -85,6 +85,96 @@ class SessionRequest extends Model
         return $this->hasMany(SessionRequestPlayer::class);
     }
 
+    /** Open requests reach coaches within this distance when the town can't be worked out. */
+    public const ALERT_RADIUS_MILES = 15;
+
+    /**
+     * The town this request is in (Temecula, Murrieta…): named in the city or park, else the
+     * nearest town within 15 miles of the park.
+     */
+    public function areaTown(): ?Town
+    {
+        $towns = Town::query()->get();
+        if ($towns->isEmpty()) {
+            return null;
+        }
+
+        if (filled($this->location_city) && ($exact = Town::matching((string) $this->location_city))) {
+            return $exact;
+        }
+
+        $text = Str::lower(implode(' ', array_filter([
+            $this->location_city,
+            $this->location?->area,
+            $this->location?->name,
+            $this->location_name,
+        ])));
+        $named = $towns
+            ->filter(fn (Town $t) => str_contains($text, Str::lower($t->name)))
+            ->sortByDesc(fn (Town $t) => strlen($t->name))
+            ->first();
+        if ($named) {
+            return $named;
+        }
+
+        if ($this->location?->hasCoordinates()) {
+            $lat = (float) $this->location->latitude;
+            $lng = (float) $this->location->longitude;
+
+            return $towns
+                ->filter(fn (Town $t) => ($t->distanceMilesFrom($lat, $lng) ?? INF) <= self::ALERT_RADIUS_MILES)
+                ->sortBy(fn (Town $t) => $t->distanceMilesFrom($lat, $lng))
+                ->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * Coaches to tell about a new request. Sent to chosen coaches: just them. Open request:
+     * every active coach who offers the sport and serves the town (a soccer request at
+     * Sommers Bend reaches every soccer coach who covers Temecula).
+     *
+     * @return \Illuminate\Support\Collection<int, Coach>
+     */
+    public function coachesToAlert(): \Illuminate\Support\Collection
+    {
+        $this->loadMissing(['location', 'invitedCoaches.user', 'requestedCoach.user']);
+
+        $reachable = fn (Coach $coach) => $coach->status === 'active' && filled($coach->user?->email);
+
+        if ($this->isTargeted()) {
+            return $this->invitedCoaches->toBase()
+                ->merge($this->requestedCoach ? [$this->requestedCoach] : [])
+                ->filter($reachable)
+                ->unique('id')
+                ->values();
+        }
+
+        $town = $this->areaTown();
+        $point = $this->location?->hasCoordinates()
+            ? [(float) $this->location->latitude, (float) $this->location->longitude]
+            : null;
+        if (! $town && ! $point) {
+            return collect();
+        }
+
+        $sport = User::sportFilterValue((string) $this->sport);
+
+        return Coach::query()
+            ->where('status', 'active')
+            ->with(['user', 'towns', 'location'])
+            ->get()
+            ->filter($reachable)
+            ->filter(fn (Coach $coach) => $coach->hasMarketplaceAccess())
+            ->filter(fn (Coach $coach) => $sport === '' || $coach->offersSport($sport))
+            ->filter(fn (Coach $coach) => $town
+                ? $coach->servesTown($town)
+                : ($coach->distanceMilesFrom($point[0], $point[1]) ?? INF) <= self::ALERT_RADIUS_MILES)
+            ->values()
+            ->toBase();
+    }
+
     /**
      * Request was sent to specific coach(es), not the open marketplace.
      */
