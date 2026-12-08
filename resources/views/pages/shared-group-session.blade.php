@@ -36,7 +36,7 @@
         {{ $group->session_date?->format('D, M j') }} at {{ $group->timeLabel() }}
       </p>
       <div class="book-coach-chip">
-        <img src="{{ $coach->photoUrl() }}" alt="">
+        <x-coach-photo :coach="$coach" alt="" class="book-coach-chip__photo" />
         <div>
           <strong>{{ $coach->display_name }}</strong>
           <span>{{ $meta['capacity_label'] }}@if($group->age_range) · {{ $group->age_range }}@endif</span>

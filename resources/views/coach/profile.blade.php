@@ -80,7 +80,7 @@
   </div>
 
   <aside class="coach-profile-preview" aria-label="Listing card preview">
-    <img id="coachPhotoPreview" src="{{ $coach->photoUrl() }}" alt="{{ $coach->display_name }}">
+    <x-coach-photo :coach="$coach" id="coachPhotoPreview" class="coach-profile-preview__photo" data-photo-adjust-frame />
     <div class="coach-profile-preview__meta">
       <strong id="coachPreviewName">{{ $coach->display_name ?: 'Your name' }}</strong>
       <span id="coachPreviewSpecialty">{{ $coach->roleLabel() }}</span>
@@ -109,15 +109,54 @@
           Upload photo
         </label>
         <div class="coach-photo-upload__copy">
-          <p class="coach-photo-upload__hint">JPG, PNG, or WebP · max 4MB · square crop works best</p>
+          <p class="coach-photo-upload__hint">JPG, PNG, or WebP · max 4MB · then zoom and move it below</p>
           <p class="coach-photo-upload__file" id="coachPhotoFileName" hidden></p>
         </div>
         @if ($coach->photo_path && ! str_starts_with((string) $coach->photo_path, 'assets/Rectangle'))
           <label class="coach-photo-upload__remove">
-            <input type="checkbox" name="remove_photo" value="1" @checked(old('remove_photo'))>
+            <input type="checkbox" name="remove_photo" value="1" @checked(old('remove_photo')) data-photo-remove>
             Remove current photo
           </label>
         @endif
+      </div>
+
+      @php
+        $hasPhoto = $coach->photo_path && ! str_starts_with((string) $coach->photo_path, 'assets/Rectangle');
+        $frame = $coach->photoFrame();
+      @endphp
+      <div class="coach-photo-adjust" data-photo-adjust
+        data-default-x="{{ \App\Models\Coach::PHOTO_FOCUS_DEFAULT_X }}" data-default-y="{{ \App\Models\Coach::PHOTO_FOCUS_DEFAULT_Y }}"
+        @unless ($hasPhoto) hidden @endunless>
+        <div class="coach-photo-adjust__head">
+          <p class="coach-photo-adjust__title">Adjust how your photo looks</p>
+          <p class="coach-photo-adjust__hint">Drag any preview to move your photo. Use the slider to zoom out (show more) or in. Families see it like this on Find a Coach and on your profile page.</p>
+        </div>
+        <div class="coach-photo-adjust__previews">
+          <figure class="coach-photo-adjust__preview">
+            <x-coach-photo :coach="$coach" alt="Find a Coach on computers preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--card" data-photo-adjust-frame tabindex="0" aria-label="Find a Coach on computers preview. Drag, or use the arrow keys, to move your photo." />
+            <figcaption>Find a Coach on computers</figcaption>
+          </figure>
+          <figure class="coach-photo-adjust__preview">
+            <x-coach-photo :coach="$coach" alt="Phones preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--phone" data-photo-adjust-frame tabindex="0" aria-label="Phones preview. Drag, or use the arrow keys, to move your photo." />
+            <figcaption>On phones (Find a Coach and profile)</figcaption>
+          </figure>
+          <figure class="coach-photo-adjust__preview">
+            <x-coach-photo :coach="$coach" alt="Profile page on computers preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--profile" data-photo-adjust-frame tabindex="0" aria-label="Profile page on computers preview. Drag, or use the arrow keys, to move your photo." />
+            <figcaption>Profile page on computers</figcaption>
+          </figure>
+        </div>
+        <div class="coach-photo-adjust__controls">
+          <label class="coach-photo-adjust__zoom">
+            <span>Zoom</span>
+            <span class="coach-photo-adjust__zoom-end" aria-hidden="true">−</span>
+            <input type="range" min="{{ \App\Models\Coach::PHOTO_ZOOM_MIN }}" max="{{ \App\Models\Coach::PHOTO_ZOOM_MAX }}" step="0.01" value="{{ old('photo_zoom', $frame['zoom']) }}" data-photo-zoom aria-label="Zoom">
+            <span class="coach-photo-adjust__zoom-end" aria-hidden="true">+</span>
+          </label>
+          <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-photo-reset>Reset</button>
+        </div>
+        <input type="hidden" name="photo_zoom" value="{{ old('photo_zoom', $frame['zoom']) }}" data-photo-field="zoom">
+        <input type="hidden" name="photo_focus_x" value="{{ old('photo_focus_x', $frame['x']) }}" data-photo-field="x">
+        <input type="hidden" name="photo_focus_y" value="{{ old('photo_focus_y', $frame['y']) }}" data-photo-field="y">
       </div>
     </div>
 
@@ -356,10 +395,11 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/coach-photo-adjust.js') }}?v={{ @filemtime(public_path('assets/js/coach-photo-adjust.js')) ?: time() }}" defer></script>
 <script>
   (function () {
     const photoInput = document.getElementById('coachPhotoInput');
-    const photoPreview = document.getElementById('coachPhotoPreview');
+    const photoPreview = document.querySelector('#coachPhotoPreview .coach-photo-frame__img');
     const fileNameEl = document.getElementById('coachPhotoFileName');
     const nameInput = document.getElementById('coachFieldDisplayName');
     const specialtyRoot = document.getElementById('coachFieldSpecialty');
@@ -412,7 +452,6 @@
           return;
         }
 
-        photoPreview.src = URL.createObjectURL(file);
         if (fileNameEl) {
           fileNameEl.hidden = false;
           fileNameEl.textContent = file.name;

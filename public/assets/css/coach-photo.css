@@ -1,0 +1,57 @@
+/*
+ * Coach photos, framed the way each coach set them: zoom plus a focus point.
+ * The frame can be any shape (wide card on phones, square-ish card on computers,
+ * tall profile panel); the photo keeps the same focus point in each.
+ * zoom 1 = the photo just fills the frame; lower zooms out towards the whole photo,
+ * with a soft blurred copy filling the space around it.
+ */
+.coach-photo-frame {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  isolation: isolate;
+  background: #17191c;
+}
+
+.coach-photo-frame > img {
+  display: block;
+  max-width: none;
+  margin: 0;
+}
+
+.coach-photo-frame__fill {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.55) saturate(1.1);
+  pointer-events: none;
+}
+
+.coach-photo-frame__img {
+  --cover-w: max(100cqw, 100cqh * var(--photo-ratio, 1));
+  --contain-w: min(100cqw, 100cqh * var(--photo-ratio, 1));
+  --photo-w: max(var(--contain-w), var(--cover-w) * var(--photo-zoom, 1));
+  position: absolute;
+  width: var(--photo-w);
+  height: calc(var(--photo-w) / var(--photo-ratio, 1));
+  left: calc((100cqw - var(--photo-w)) * var(--photo-x, 0.5));
+  top: calc((100cqh - var(--photo-w) / var(--photo-ratio, 1)) * var(--photo-y, 0.25));
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@supports not (width: 1cqw) {
+  .coach-photo-frame__img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-position: calc(var(--photo-x, 0.5) * 100%) calc(var(--photo-y, 0.25) * 100%);
+  }
+
+  .coach-photo-frame__fill {
+    display: none;
+  }
+}

@@ -1798,13 +1798,17 @@ body.coach-req-modal-open {
   background: #fafafa;
 }
 
-.coach-profile-preview img {
+.coach-profile-preview > img,
+.coach-profile-preview__photo {
   width: 64px;
   height: 64px;
   border-radius: 12px;
-  object-fit: cover;
   background: #e4e4e7;
   flex-shrink: 0;
+}
+
+.coach-profile-preview > img {
+  object-fit: cover;
 }
 
 .coach-profile-preview__meta {
@@ -2442,4 +2446,144 @@ body.coach-req-modal-open {
 .coach-req-card.is-focused {
   border-color: #da020c;
   box-shadow: 0 0 0 3px rgba(218, 2, 12, 0.18);
+}
+
+/* Profile photo: zoom and move (coach-photo-adjust.js) */
+.coach-photo-adjust {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #ececee;
+  border-radius: 14px;
+  background: #fafafa;
+}
+
+.coach-photo-adjust[hidden] {
+  display: none;
+}
+
+.coach-photo-adjust__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #191615;
+}
+
+.coach-photo-adjust__hint {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #71717a;
+  max-width: 620px;
+}
+
+.coach-photo-adjust__previews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.coach-photo-adjust__preview {
+  margin: 0;
+}
+
+.coach-photo-adjust__preview figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52525b;
+}
+
+.coach-photo-adjust__frame {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Same shapes as the real pages, at about two thirds of the size. */
+.coach-photo-adjust__frame--card {
+  width: 200px;
+  height: 160px;
+}
+
+.coach-photo-adjust__frame--phone {
+  width: 232px;
+  height: 149px;
+}
+
+.coach-photo-adjust__frame--profile {
+  width: 164px;
+  height: 200px;
+}
+
+.coach-photo-frame.is-adjustable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.coach-photo-frame.is-adjustable:focus-visible {
+  outline: 2px solid #da020c;
+  outline-offset: 2px;
+}
+
+.coach-photo-frame.is-dragging {
+  cursor: grabbing;
+}
+
+.coach-photo-adjust__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.coach-photo-adjust__zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3f3f46;
+}
+
+.coach-photo-adjust__zoom input[type="range"] {
+  width: min(260px, 52vw);
+  accent-color: #da020c;
+}
+
+.coach-photo-adjust__zoom-end {
+  font-size: 16px;
+  font-weight: 700;
+  color: #71717a;
+  width: 12px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .coach-photo-adjust__previews {
+    gap: 12px;
+  }
+
+  .coach-photo-adjust__frame--card {
+    width: 150px;
+    height: 120px;
+  }
+
+  .coach-photo-adjust__frame--phone {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    aspect-ratio: 311 / 200;
+  }
+
+  .coach-photo-adjust__preview:nth-child(2) {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .coach-photo-adjust__frame--profile {
+    width: 123px;
+    height: 150px;
+  }
 }

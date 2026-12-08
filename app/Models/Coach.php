@@ -96,6 +96,11 @@ class Coach extends Model
         'rating',
         'reviews_count',
         'photo_path',
+        'photo_zoom',
+        'photo_focus_x',
+        'photo_focus_y',
+        'photo_width',
+        'photo_height',
         'bio',
         'languages_spoken',
         'coaching_philosophy',
@@ -130,6 +135,11 @@ class Coach extends Model
             'verified_at' => 'datetime',
             'approved_at' => 'datetime',
             'last_active_at' => 'datetime',
+            'photo_zoom' => 'float',
+            'photo_focus_x' => 'float',
+            'photo_focus_y' => 'float',
+            'photo_width' => 'integer',
+            'photo_height' => 'integer',
         ];
     }
 
@@ -621,6 +631,87 @@ class Coach extends Model
         }
 
         return route('media.show', ['path' => ltrim(str_replace('\\', '/', $path), '/')], absolute: true);
+    }
+
+    public const PHOTO_ZOOM_MIN = 0.3;
+
+    public const PHOTO_ZOOM_MAX = 3.0;
+
+    /** Faces sit in the top part of most photos, so frames lean upward until the coach picks a spot. */
+    public const PHOTO_FOCUS_DEFAULT_X = 50.0;
+
+    public const PHOTO_FOCUS_DEFAULT_Y = 25.0;
+
+    /**
+     * How the photo sits in any frame: zoom (1 = just fills the frame, lower shows more of the
+     * photo), focus point in percent, and the photo's width / height ratio.
+     *
+     * @return array{url: string, ratio: float, zoom: float, x: float, y: float}
+     */
+    public function photoFrame(): array
+    {
+        $zoom = (float) ($this->photo_zoom ?? 1.0);
+        $x = (float) ($this->photo_focus_x ?? self::PHOTO_FOCUS_DEFAULT_X);
+        $y = (float) ($this->photo_focus_y ?? self::PHOTO_FOCUS_DEFAULT_Y);
+
+        return [
+            'url' => $this->photoUrl(),
+            'ratio' => $this->photoRatio(),
+            'zoom' => round(min(self::PHOTO_ZOOM_MAX, max(self::PHOTO_ZOOM_MIN, $zoom)), 2),
+            'x' => round(min(100, max(0, $x)), 2),
+            'y' => round(min(100, max(0, $y)), 2),
+        ];
+    }
+
+    /**
+     * Width / height of the current photo. Older uploads are measured once and remembered.
+     */
+    public function photoRatio(): float
+    {
+        if (! $this->photo_width || ! $this->photo_height) {
+            $this->rememberPhotoSize();
+        }
+
+        return $this->photo_width && $this->photo_height
+            ? round($this->photo_width / $this->photo_height, 4)
+            : 1.0;
+    }
+
+    /**
+     * Reads the photo's pixel size from disk and stores it (quietly, without touching updated_at).
+     */
+    public function rememberPhotoSize(): void
+    {
+        $path = (string) ($this->photo_path ?: 'assets/Rectangle 8.png');
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return;
+        }
+
+        $file = str_starts_with($path, 'assets/')
+            ? public_path($path)
+            : Storage::disk('public')->path($path);
+        $size = is_file($file) ? @getimagesize($file) : false;
+        if (! $size || $size[0] < 1 || $size[1] < 1) {
+            return;
+        }
+
+        [$width, $height] = [(int) $size[0], (int) $size[1]];
+        // Phone photos are often stored sideways with an EXIF turn that browsers apply when showing them.
+        if (($size[2] ?? null) === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($file);
+            if (in_array((int) ($exif['Orientation'] ?? 1), [5, 6, 7, 8], true)) {
+                [$width, $height] = [$height, $width];
+            }
+        }
+
+        $this->photo_width = min(65535, $width);
+        $this->photo_height = min(65535, $height);
+
+        if ($this->exists && $this->photo_path) {
+            static::query()->whereKey($this->getKey())->toBase()
+                ->update(['photo_width' => $this->photo_width, 'photo_height' => $this->photo_height]);
+            $this->syncOriginalAttributes(['photo_width', 'photo_height']);
+        }
     }
 
     public function roleLabel(): string

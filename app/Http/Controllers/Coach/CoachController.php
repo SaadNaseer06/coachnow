@@ -1209,7 +1209,15 @@ class CoachController extends Controller
             'cred_other' => ['nullable', 'string', 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
+            'photo_zoom' => ['nullable', 'numeric', 'min:'.Coach::PHOTO_ZOOM_MIN, 'max:'.Coach::PHOTO_ZOOM_MAX],
+            'photo_focus_x' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'photo_focus_y' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
+        foreach (['photo_zoom', 'photo_focus_x', 'photo_focus_y'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] === null) {
+                unset($data[$field]);
+            }
+        }
 
         $data['max_group_size'] = (int) ($data['max_group_size'] ?? 6);
         // "Goalkeeper Training, Strength & Conditioning" → up to 6 extra bookable services.
@@ -1230,11 +1238,15 @@ class CoachController extends Controller
         if ($request->boolean('remove_photo') && ! $request->hasFile('photo')) {
             $coach->deleteStoredPhoto();
             $data['photo_path'] = null;
+            $data['photo_zoom'] = $data['photo_focus_x'] = $data['photo_focus_y'] = null;
+            $data['photo_width'] = $data['photo_height'] = null;
         }
 
         if ($request->hasFile('photo')) {
             $coach->deleteStoredPhoto();
             $data['photo_path'] = $request->file('photo')->store('coach-photos', 'public');
+            // Measured from the saved file below, never taken from the browser.
+            $data['photo_width'] = $data['photo_height'] = null;
         }
 
         $credentials = [];
@@ -1264,6 +1276,9 @@ class CoachController extends Controller
         $data['last_active_at'] = now();
 
         $coach->update($data);
+        if ($request->hasFile('photo')) {
+            $coach->rememberPhotoSize();
+        }
         $coach->towns()->sync($townIds);
         $coach->syncSportsAndSpecialties($sports, $specialties);
         $coach->user?->update(['sport' => $sports[0] ?? $coach->sport, 'phone' => trim($data['phone'])]);

@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="{{ asset('assets/css/scroll-progress.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/form-busy.css') }}?v={{ @filemtime(public_path('assets/css/form-busy.css')) ?: time() }}">
   <link rel="stylesheet" href="{{ asset('assets/css/dialog.css') }}?v={{ @filemtime(public_path('assets/css/dialog.css')) ?: time() }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/coach-photo.css') }}?v={{ @filemtime(public_path('assets/css/coach-photo.css')) ?: time() }}">
   @stack('styles')
 </head>
 <body class="font-sans bg-white text-zinc-900 antialiased selection:bg-brand-red selection:text-white @yield('body_class')">

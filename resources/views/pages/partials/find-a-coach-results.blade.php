@@ -95,7 +95,6 @@
   @forelse ($coaches ?? [] as $index => $coach)
     @php
       $distance = $coach->computed_distance_miles ?? null;
-      $photo = $coach->photoUrl();
       $townLabel = $coach->townLabel();
       $distanceLabel = $distance !== null
         ? number_format((float) $distance, 1).' miles away'.($townLabel !== '' ? ' · '.$townLabel : '')
@@ -104,9 +103,7 @@
     <article
       class="coach-result grid grid-cols-1 md:grid-cols-[250px_minmax(0,1fr)_135px] gap-5 items-center rounded-[18px] bg-[#141618] border border-white/10 p-4 lg:p-5">
 
-      <img src="{{ $photo }}"
-        alt="{{ $coach->display_name }}"
-        class="w-full md:w-[250px] h-[200px] rounded-[14px] object-cover object-center">
+      <x-coach-photo :coach="$coach" class="w-full md:w-[250px] h-[200px] rounded-[14px]" />
 
       <div class="min-w-0">
         <h2 class="coach-name font-semibold text-white">{{ $coach->display_name }}</h2>

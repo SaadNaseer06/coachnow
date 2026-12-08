@@ -88,10 +88,15 @@ body.book-flow #coachnowPreloader {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.book-coach-chip img {
+.book-coach-chip > img,
+.book-coach-chip__photo {
   width: 44px;
   height: 44px;
   border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.book-coach-chip > img {
   object-fit: cover;
 }
 

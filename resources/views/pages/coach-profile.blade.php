@@ -6,7 +6,6 @@
   // null until the coach has real reviews: the page says "New coach" instead.
   $rating = $coach->ratingLabel();
   $reviews = $rating !== null ? (int) $coach->reviews_count : 0;
-  $photo = $coach->photoUrl();
   $townNames = $coach->townNames();
   $locationLabel = $coach->townLabel() ?: 'Local area';
   // Fields from the coach's weekly times, e.g. "Sommers Bend", "Crown Valley Park".
@@ -75,9 +74,7 @@
           <div class="profile-summary rounded-[18px] overflow-hidden border border-white/10 shadow-sm motion-item motion-pop">
             <div class="grid grid-cols-1 md:grid-cols-[minmax(220px,42%)_minmax(0,1fr)] min-h-[220px]">
               <div class="profile-summary-media relative min-h-[220px] bg-zinc-800">
-                <img src="{{ $photo }}"
-                  alt="{{ $name }}"
-                  class="absolute inset-0 w-full h-full object-cover object-center">
+                <x-coach-photo :coach="$coach" :alt="$name" class="absolute inset-0 w-full h-full" />
               </div>
 
               <div class="profile-summary-copy flex flex-col justify-center px-6 lg:px-8 py-6 text-white">

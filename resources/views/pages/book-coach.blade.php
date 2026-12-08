@@ -39,7 +39,7 @@
       <h1>Book {{ $coach->display_name }}</h1>
       <p class="book-lead">Pick one or more open times — or repeat weekly — and book them all at once. You pay {{ $coach->display_name }} directly for the sessions.</p>
       <div class="book-coach-chip">
-        <img src="{{ $coach->photoUrl() }}" alt="">
+        <x-coach-photo :coach="$coach" alt="" class="book-coach-chip__photo" />
         <div>
           <strong>{{ $coach->display_name }}</strong>
           <span>${{ number_format((float) $coach->rate, 0) }}/session · {{ $coach->specialty ?: ($coach->sport ?: 'Coach') }}</span>
