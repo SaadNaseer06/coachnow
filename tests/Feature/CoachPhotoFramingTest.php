@@ -81,12 +81,44 @@ class CoachPhotoFramingTest extends TestCase
         auth()->logout();
         $find = $this->get('/find-a-coach')->assertOk()->getContent();
         $this->assertStringContainsString($style, $find, 'Find a Coach uses the coach\'s framing.');
-        $this->assertStringContainsString('class="coach-photo-frame w-full md:w-[250px] h-[200px] rounded-[14px]"', $find);
         $this->assertStringContainsString($style, $this->get('/coaches/coach-gabe')->assertOk()->getContent(), 'So does the profile page.');
         $this->assertStringContainsString('coach-photo.css', $find);
     }
 
-    public function test_the_profile_page_offers_zoom_and_three_previews(): void
+    /**
+     * Lee, Dec 9: the home page cards still cut heads off, and the preview didn't match what families saw
+     * on wider phones. Every public photo is now one portrait shape, the same as the coach's preview.
+     */
+    public function test_home_page_find_a_coach_and_profile_all_show_the_previewed_portrait(): void
+    {
+        $coach = $this->coach();
+        $this->actingAs($coach->user)->put('/coach/profile', $this->profile($coach, [
+            'photo' => UploadedFile::fake()->image('lee.png', 1254, 1254),
+            'photo_zoom' => '1.1', 'photo_focus_x' => '45', 'photo_focus_y' => '5',
+        ]))->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $style = 'style="--photo-ratio: 1; --photo-zoom: 1.1; --photo-x: 0.45; --photo-y: 0.05;"';
+        $portrait = 'class="coach-photo-frame coach-photo-frame--portrait';
+
+        $home = $this->get('/')->assertOk();
+        $temecula = collect($home->viewData('homeTowns'))->firstWhere('name', 'Temecula');
+        $card = collect($temecula['coaches'])->firstWhere('name', 'Coach Gabe');
+        $this->assertStringContainsString($portrait, $card['photoHtml'], 'Home page town cards use the coach photo frame.');
+        $this->assertStringContainsString($style, $card['photoHtml'], 'With the coach’s saved zoom and position.');
+        $this->assertStringContainsString('coach.photoHtml', file_get_contents(public_path('assets/js/index.js')));
+
+        foreach (['/find-a-coach', '/coaches/coach-gabe'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString($portrait, $html, $url.' uses the same portrait shape.');
+            $this->assertStringContainsString($style, $html, $url.' uses the saved framing.');
+        }
+
+        $css = file_get_contents(public_path('assets/css/coach-photo.css'));
+        $this->assertMatchesRegularExpression('/\.coach-photo-frame--portrait\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/', $css, 'One fixed shape at every screen size.');
+    }
+
+    public function test_the_profile_page_previews_exactly_what_families_see(): void
     {
         $coach = $this->coach();
         $coach->forceFill(['photo_path' => UploadedFile::fake()->image('p.jpg', 600, 900)->store('coach-photos', 'public')])->save();
@@ -95,9 +127,10 @@ class CoachPhotoFramingTest extends TestCase
 
         $this->assertStringContainsString('Adjust how your photo looks', $html);
         $this->assertStringContainsString('data-photo-zoom', $html);
-        $this->assertStringContainsString('>Find a Coach on computers</figcaption>', $html);
-        $this->assertStringContainsString('>On phones (Find a Coach and profile)</figcaption>', $html);
-        $this->assertStringContainsString('>Profile page on computers</figcaption>', $html);
+        $this->assertStringContainsString('>Home page, Find a Coach and your profile page, on phones and computers</figcaption>', $html);
+        $this->assertStringContainsString('>Booking page</figcaption>', $html);
+        $this->assertStringContainsString('class="coach-photo-frame coach-photo-frame--portrait coach-photo-adjust__frame"', $html, 'Same shape as the public pages.');
+        $this->assertStringNotContainsString('On phones (Find a Coach and profile)', $html);
         $this->assertStringContainsString('name="photo_focus_y" value="25"', $html, 'Starts leaning up, where faces usually are.');
         $this->assertStringContainsString('coach-photo-adjust.js', $html);
     }

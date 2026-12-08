@@ -72,9 +72,9 @@
       <div class="grid grid-cols-1 lg:grid-cols-[1fr_285px] gap-6 lg:gap-7 items-start">
         <div>
           <div class="profile-summary rounded-[18px] overflow-hidden border border-white/10 shadow-sm motion-item motion-pop">
-            <div class="grid grid-cols-1 md:grid-cols-[minmax(220px,42%)_minmax(0,1fr)] min-h-[220px]">
-              <div class="profile-summary-media relative min-h-[220px] bg-zinc-800">
-                <x-coach-photo :coach="$coach" :alt="$name" class="absolute inset-0 w-full h-full" />
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(220px,min(42%,420px))_minmax(0,1fr)] min-h-[220px]">
+              <div class="profile-summary-media flex items-center justify-center">
+                <x-coach-photo :coach="$coach" :alt="$name" class="coach-photo-frame--portrait" />
               </div>
 
               <div class="profile-summary-copy flex flex-col justify-center px-6 lg:px-8 py-6 text-white">

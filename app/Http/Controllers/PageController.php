@@ -20,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -58,6 +59,8 @@ class PageController extends Controller
                     'rating' => $coach->ratingLabel(),
                     'reviews' => $coach->hasReviews() ? (int) $coach->reviews_count : 0,
                     'image' => $coach->photoUrl(),
+                    // Same framed photo as Find a Coach and the profile page.
+                    'photoHtml' => Blade::render('<x-coach-photo :coach="$coach" class="coach-photo-frame--portrait" />', ['coach' => $coach]),
                     'profileUrl' => route('coach-profile', $coach),
                 ])->values()->all(),
             ]);

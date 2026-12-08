@@ -103,7 +103,7 @@
     <article
       class="coach-result grid grid-cols-1 md:grid-cols-[250px_minmax(0,1fr)_135px] gap-5 items-center rounded-[18px] bg-[#141618] border border-white/10 p-4 lg:p-5">
 
-      <x-coach-photo :coach="$coach" class="w-full md:w-[250px] h-[200px] rounded-[14px]" />
+      <x-coach-photo :coach="$coach" class="coach-photo-frame--portrait max-w-[380px] mx-auto rounded-[14px]" />
 
       <div class="min-w-0">
         <h2 class="coach-name font-semibold text-white">{{ $coach->display_name }}</h2>

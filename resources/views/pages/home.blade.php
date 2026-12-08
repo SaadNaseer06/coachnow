@@ -249,7 +249,7 @@
               <p id="selectedLocationMeta" class="text-[13px] text-zinc-500 mt-1"></p>
             </div>
           </div>
-          <div id="locationCoachesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 w-full">
+          <div id="locationCoachesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 w-full">
             <!-- Filled by JS -->
           </div>
         </div>

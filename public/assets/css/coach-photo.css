@@ -1,9 +1,9 @@
 /*
  * Coach photos, framed the way each coach set them: zoom plus a focus point.
- * The frame can be any shape (wide card on phones, square-ish card on computers,
- * tall profile panel); the photo keeps the same focus point in each.
  * zoom 1 = the photo just fills the frame; lower zooms out towards the whole photo,
  * with a soft blurred copy filling the space around it.
+ * The maths only uses the frame's own width and height, so two frames of the same
+ * shape show exactly the same part of the photo, whatever their size.
  */
 .coach-photo-frame {
   position: relative;
@@ -11,6 +11,25 @@
   container-type: size;
   isolation: isolate;
   background: #17191c;
+}
+
+/*
+ * Every public coach photo (home page cards, Find a Coach, the profile page) and the
+ * coach's own preview use this one shape on phones and computers, so the preview is
+ * exactly what families see.
+ */
+.coach-photo-frame--portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+
+@supports not (aspect-ratio: 1) {
+  .coach-photo-frame--portrait {
+    height: 0;
+    padding-bottom: 125%;
+  }
 }
 
 .coach-photo-frame > img {

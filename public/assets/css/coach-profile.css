@@ -388,15 +388,14 @@
     overflow: hidden;
   }
 
+  /* Portrait photo (coach-photo.css). Kept to a sensible size on tablets and big screens. */
+  .profile-summary-media .coach-photo-frame {
+    max-width: 420px;
+  }
+
   .profile-summary-copy {
     position: relative;
     background: linear-gradient(135deg, #1c1917 0%, #121110 100%);
-  }
-
-  @media (max-width: 767px) {
-    .profile-summary-media {
-      min-height: 240px;
-    }
   }
 
   .profile-tab.active {

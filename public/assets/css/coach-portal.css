@@ -1807,6 +1807,11 @@ body.coach-req-modal-open {
   flex-shrink: 0;
 }
 
+/* Same portrait shape as the public cards. */
+.coach-profile-preview__photo {
+  height: 80px;
+}
+
 .coach-profile-preview > img {
   object-fit: cover;
 }
@@ -2500,20 +2505,16 @@ body.coach-req-modal-open {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-/* Same shapes as the real pages, at about two thirds of the size. */
-.coach-photo-adjust__frame--card {
-  width: 200px;
-  height: 160px;
+/* Same portrait shape as every public page (coach-photo.css), and the round booking-page photo. */
+.coach-photo-adjust__preview--main {
+  width: 240px;
+  max-width: 100%;
 }
 
-.coach-photo-adjust__frame--phone {
-  width: 232px;
-  height: 149px;
-}
-
-.coach-photo-adjust__frame--profile {
-  width: 164px;
-  height: 200px;
+.coach-photo-adjust__frame--chip {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
 }
 
 .coach-photo-frame.is-adjustable {
@@ -2565,25 +2566,7 @@ body.coach-req-modal-open {
     gap: 12px;
   }
 
-  .coach-photo-adjust__frame--card {
-    width: 150px;
-    height: 120px;
-  }
-
-  .coach-photo-adjust__frame--phone {
-    width: 100%;
-    max-width: 300px;
-    height: auto;
-    aspect-ratio: 311 / 200;
-  }
-
-  .coach-photo-adjust__preview:nth-child(2) {
-    flex-basis: 100%;
-    order: 3;
-  }
-
-  .coach-photo-adjust__frame--profile {
-    width: 123px;
-    height: 150px;
+  .coach-photo-adjust__preview--main {
+    width: min(100%, 260px);
   }
 }

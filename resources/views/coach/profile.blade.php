@@ -129,20 +129,16 @@
         @unless ($hasPhoto) hidden @endunless>
         <div class="coach-photo-adjust__head">
           <p class="coach-photo-adjust__title">Adjust how your photo looks</p>
-          <p class="coach-photo-adjust__hint">Drag any preview to move your photo. Use the slider to zoom out (show more) or in. Families see it like this on Find a Coach and on your profile page.</p>
+          <p class="coach-photo-adjust__hint">Drag the photo to move it. Use the slider to zoom out (show more) or in. Families see exactly this on the home page, Find a Coach and your profile page.</p>
         </div>
         <div class="coach-photo-adjust__previews">
-          <figure class="coach-photo-adjust__preview">
-            <x-coach-photo :coach="$coach" alt="Find a Coach on computers preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--card" data-photo-adjust-frame tabindex="0" aria-label="Find a Coach on computers preview. Drag, or use the arrow keys, to move your photo." />
-            <figcaption>Find a Coach on computers</figcaption>
+          <figure class="coach-photo-adjust__preview coach-photo-adjust__preview--main">
+            <x-coach-photo :coach="$coach" alt="Your photo as families see it" class="coach-photo-frame--portrait coach-photo-adjust__frame" data-photo-adjust-frame tabindex="0" aria-label="Your photo as families see it. Drag, or use the arrow keys, to move it." />
+            <figcaption>Home page, Find a Coach and your profile page, on phones and computers</figcaption>
           </figure>
           <figure class="coach-photo-adjust__preview">
-            <x-coach-photo :coach="$coach" alt="Phones preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--phone" data-photo-adjust-frame tabindex="0" aria-label="Phones preview. Drag, or use the arrow keys, to move your photo." />
-            <figcaption>On phones (Find a Coach and profile)</figcaption>
-          </figure>
-          <figure class="coach-photo-adjust__preview">
-            <x-coach-photo :coach="$coach" alt="Profile page on computers preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--profile" data-photo-adjust-frame tabindex="0" aria-label="Profile page on computers preview. Drag, or use the arrow keys, to move your photo." />
-            <figcaption>Profile page on computers</figcaption>
+            <x-coach-photo :coach="$coach" alt="Booking page preview" class="coach-photo-adjust__frame coach-photo-adjust__frame--chip" data-photo-adjust-frame tabindex="0" aria-label="Booking page preview. Drag, or use the arrow keys, to move your photo." />
+            <figcaption>Booking page</figcaption>
           </figure>
         </div>
         <div class="coach-photo-adjust__controls">
