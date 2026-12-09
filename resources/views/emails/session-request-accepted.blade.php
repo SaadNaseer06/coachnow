@@ -1,9 +1,10 @@
 <x-mail::message>
 # A coach accepted
 
-**{{ $coachName }}** accepted session request **{{ $session->reference }}**.
+**{{ $coachName }}** accepted request **{{ $session->reference }}** and confirmed where and when you’ll train.
 
-- Location: {{ $session->location_name }}
+- Location: {{ $where }}@if ($directionsUrl) ([directions]({{ $directionsUrl }}))@endif
+
 - When: {{ $session->whenLabel() }}
 - Type: {{ $session->session_type }}
 @if ($session->priceLabel())

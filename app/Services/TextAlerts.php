@@ -127,14 +127,25 @@ class TextAlerts
         $where = \App\Mail\SessionRequestForCoachMail::locationLabel($session);
         $link = \App\Mail\SessionRequestForCoachMail::acceptUrl($session);
 
-        $this->text($coach, "CoachNow: New {$sport}session request - {$session->session_type}, {$session->whenLabel()} at {$where}. View & accept: {$link}", 'coach_new_request');
+        $this->text($coach, "CoachNow: New {$sport}coach request - {$session->session_type}, {$session->whenLabel()} at {$where}. View & accept: {$link}", 'coach_new_request');
     }
 
     /** A coach took on a session request: the families on it hear straight away. */
     public function sessionRequestAccepted(SessionRequest $session, User $parent): void
     {
         $coach = $session->hostCoach?->display_name ?? 'A coach';
-        $this->text($parent, "CoachNow: {$coach} accepted session request {$session->reference} for {$session->whenLabel()}. Check your email to arrange payment.", 'request_accepted');
+        $where = $session->location?->name ?? $session->location_name;
+        $this->text($parent, "CoachNow: {$coach} accepted request {$session->reference}: {$session->whenLabel()}".($where ? " at {$where}" : '').'. Check your email to arrange payment.', 'request_accepted');
+    }
+
+    /** A member hears first about a new requested group session in their area. */
+    public function newRequestedSession(SessionRequest $session, User $member): void
+    {
+        $sport = filled($session->sport) ? $session->sport.' ' : '';
+        $area = $session->areaTown()?->name ?? $session->location_city;
+        $link = route('open-session-request', $session->reference, absolute: true);
+
+        $this->text($member, "CoachNow: New requested {$sport}group session".($area ? " in {$area}" : '')." - {$session->whenLabel()}. View & join: {$link}", 'requested_session_alert');
     }
 
     public function placeConfirmed(SessionRequest $session, User $parent): void

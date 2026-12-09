@@ -144,7 +144,7 @@ class Booking extends Model
         }
 
         if ($this->session_request_id) {
-            return 'This session came from a session request — message your coach to change it.';
+            return 'This session came from a coach request — message your coach to change it.';
         }
 
         $hours = (int) config('coachnow.payments.cancel_cutoff_hours', 24);

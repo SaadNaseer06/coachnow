@@ -1,32 +1,45 @@
 @extends('layouts.app')
 
-@section('title', ($session->session_type ?: 'Open session request').' at '.($session->location?->name ?? $session->location_name).' | CoachNow')
-@section('meta_description', 'Join an open training request on CoachNow — '.($session->sport ?: 'training').' at '.($session->location?->name ?? $session->location_name).'.')
+@section('title', ($session->session_type ?: 'Requested session').' in '.($session->location?->name ?? $session->location_name).' | CoachNow')
+@section('meta_description', 'Join a requested session on CoachNow — '.($session->sport ?: 'training').' in '.($session->location?->name ?? $session->location_name).'.')
 @section('body_class', 'book-flow')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/book-coach.css') }}?v={{ @filemtime(public_path('assets/css/book-coach.css')) ?: time() }}">
+  <style>
+    .req-badge { display:inline-flex; align-items:center; padding:.22rem .6rem; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; margin-right:.3rem; }
+    .req-badge--requested { background:#da020c; color:#fff; }
+    .req-badge--status { background:rgba(218,2,12,.12); color:#b91c1c; }
+    .req-badge--urgent { background:#fef3c7; color:#92400e; }
+  </style>
 @endpush
 
 @section('content')
 @php
   $isAthlete = auth()->user()?->isAthlete();
   $waiting = $session->status === 'open';
-  $spotsLeft = $session->spotsLeft();
-  $confirmedCount = $session->confirmedCount();
-  $pendingCount = $session->pendingJoinCount();
   $needsPhone = auth()->check() && blank(auth()->user()->phone);
+  $whereLabel = $session->location
+    ? $session->location->label()
+    : ($session->town_id ? ($session->town?->name ?? $session->location_city).' area · the coach confirms the field' : trim($session->location_name.($session->location_city && stripos((string) $session->location_name, (string) $session->location_city) === false ? ' · '.$session->location_city : '')));
+  $headlinePlace = $session->location?->name ?? ($session->town_id ? ($session->town?->name ?? $session->location_city).' area' : $session->location_name);
 @endphp
 <main class="book-page" id="openRequestApp"
   data-join-url="{{ route('session-requests.join', $session->reference) }}"
 >
   <section class="book-hero">
     <div class="book-wrap">
-      <p class="book-kicker">Open session request</p>
+      <p class="book-kicker">
+        <span class="req-badge req-badge--requested">Requested session</span>
+        <span class="req-badge req-badge--status">{{ $session->publicStatusLabel() }}</span>
+        @if ($session->isUrgent())
+          <span class="req-badge req-badge--urgent">Urgent request</span>
+        @endif
+      </p>
       <h1>{{ $session->session_type ?: 'Training session' }}</h1>
       <p class="book-lead">
-        {{ $session->location?->name ?? $session->location_name }} ·
-        {{ $session->session_date?->format('D, M j') ?? 'Flexible date' }}@if($session->session_time) at {{ \Illuminate\Support\Carbon::parse($session->session_time)->format('g:i A') }}@endif
+        {{ $headlinePlace }} ·
+        {{ $session->session_date?->format('D, M j') ?? 'Flexible date' }} · {{ $session->publicTimeLabel() }}
       </p>
     </div>
   </section>
@@ -45,20 +58,17 @@
             @if ($session->sport)
               <span><strong>Sport:</strong> {{ $session->sport }}</span>
             @endif
-            <span><strong>Where:</strong> {{ $session->location?->name ?? $session->location_name }}@if($session->location?->area ?? $session->location_city) · {{ $session->location?->area ?? $session->location_city }}@endif</span>
+            <span><strong>Where:</strong> {{ $whereLabel }}@if($session->location) · <a href="{{ $session->location->directionsUrl() }}" target="_blank" rel="noopener">Directions</a>@endif</span>
+            @if ($waiting && $session->timeWindowLabel() !== '')
+              <span><strong>Time:</strong> {{ $session->timeWindowLabel() }}. The coach confirms the start time.</span>
+            @endif
             @if ($session->age_range)
               <span><strong>Ages:</strong> {{ $session->age_range }}</span>
             @endif
             @if ($session->player_level)
               <span><strong>Level:</strong> {{ $session->player_level }}</span>
             @endif
-            <span>
-              <strong>Players:</strong>
-              {{ $confirmedCount }} confirmed · {{ $pendingCount }} pending
-              @if ($spotsLeft !== null)
-                · {{ $spotsLeft }} spot{{ $spotsLeft === 1 ? '' : 's' }} left
-              @endif
-            </span>
+            <span><strong>Players:</strong> {{ $session->playersLabel() }}@if ($session->min_players) (at least {{ $session->min_players }} wanted)@endif</span>
           </div>
         </div>
         <p class="book-hint" style="margin-top:1rem">
@@ -98,6 +108,8 @@
             <h2>Join this session</h2>
             @if ($isFull)
               <p class="book-error" style="display:block">This session is full.</p>
+            @elseif ($closedByCoach ?? false)
+              <p class="book-error" style="display:block">The coach closed this session to new players.</p>
             @elseif ($requestExpired ?? false)
               <p class="book-error" style="display:block">No coach accepted this request before its deadline, so it’s closed.</p>
             @elseif ($joinClosed)
@@ -120,6 +132,9 @@
               <p class="book-hint">No payment now. The coach confirms your place once payment is arranged.</p>
             @endif
           @endif
+          @unless ($myPlace && $myPlace->status !== \App\Models\SessionRequestPlayer::CANCELLED)
+            <p class="book-hint">Joining a requested session is free. Want a different time? <a href="{{ route('request-session') }}">Request a Coach</a>.</p>
+          @endunless
           <a href="{{ route('training-near-you') }}" class="book-link">Back to Training Near You</a>
         </div>
         <div class="book-success" id="openRequestSuccess" hidden>

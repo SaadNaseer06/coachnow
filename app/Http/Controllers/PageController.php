@@ -130,12 +130,11 @@ class PageController extends Controller
             }
         }
 
-        $openGroups = $discovery->openGroupSessions($searchOrigin, $radius, $sport ?: null, $age ?: null);
-        $openRequests = $discovery->openSessionRequests($searchOrigin, $radius, $sport ?: null, $age ?: null);
+        // Coaches' open groups and families' requested group sessions, in one list.
+        $openSessions = $discovery->openSessions($searchOrigin, $radius, $sport ?: null, $age ?: null);
 
         return view('pages.training-near-you', [
-            'openGroups' => $openGroups,
-            'openRequests' => $openRequests,
+            'openSessions' => $openSessions,
             'radius' => $radius,
             'sport' => $sport,
             'age' => $age,
@@ -689,11 +688,12 @@ class PageController extends Controller
     public function openSessionRequest(Request $request, string $reference): View
     {
         $session = SessionRequest::query()
-            ->with(['players', 'location', 'hostCoach'])
+            ->with(['players', 'location', 'town', 'hostCoach', 'invitedCoaches'])
             ->where('reference', $reference)
             ->firstOrFail();
 
-        abort_if($session->isTargeted(), 404);
+        // Group requests are public, even when sent to chosen coaches. A 1-on-1 sent to a coach isn't.
+        abort_if($session->isTargeted() && ! $session->isGroupRequest(), 404);
         abort_unless(in_array($session->status, ['open', 'hosted', 'awaiting_deposit', 'confirmed'], true), 404);
 
         $user = $request->user();
@@ -704,6 +704,7 @@ class PageController extends Controller
             'coachContact' => $session->coachContactFor($user),
             'isFull' => $session->isFull(),
             'joinClosed' => $session->isJoinClosed() || $session->isUnhostedAndExpired(),
+            'closedByCoach' => $session->isClosedToJoins(),
             'requestExpired' => $session->isUnhostedAndExpired(),
         ]);
     }
@@ -898,6 +899,7 @@ class PageController extends Controller
                 'cancelling' => (bool) $user->subscription_cancel_at_period_end,
                 'price' => (float) config('coachnow.subscription.price', 10),
             ],
+            'towns' => Town::query()->ordered()->get(['id', 'name']),
             'groupJoinedBookings' => $groupJoined,
             'pendingGroupJoins' => $pendingGroupJoins,
             'completedCount' => $completedCount,
@@ -1063,10 +1065,10 @@ class PageController extends Controller
 
     public function requestSession(Request $request): View|RedirectResponse
     {
-        $locations = Location::query()
-            ->where('status', 'live')
+        // Families choose an area; the coach who accepts sets the exact field.
+        $towns = Town::query()
+            ->ordered()
             ->withCount(['coaches' => fn ($q) => $q->where('status', 'active')])
-            ->orderBy('distance_miles')
             ->get();
 
         $requestedCoach = null;
@@ -1074,7 +1076,7 @@ class PageController extends Controller
         if ($coachToken) {
             $resolved = Coach::resolveFromPublicToken((string) $coachToken);
             if ($resolved && $resolved->status === 'active') {
-                $requestedCoach = $resolved->loadMissing('location');
+                $requestedCoach = $resolved->loadMissing(['location', 'towns']);
             }
 
             // Prefer slug in the address bar for shareable links
@@ -1087,16 +1089,24 @@ class PageController extends Controller
         }
 
         $coaches = Coach::query()
-            ->with('location')
+            ->with(['location', 'towns'])
             ->where('status', 'active')
             ->orderBy('display_name')
             ->get(['id', 'display_name', 'slug', 'location_id', 'rate', 'ages', 'specialty']);
 
+        // The family's own area first, then the chosen coach's.
+        $preferredTownIds = collect([$request->user()?->preferred_town_id])
+            ->concat($requestedCoach?->towns->pluck('id') ?? [])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
         return view('pages.request-session', [
-            'locations' => $locations,
+            'towns' => $towns,
             'requestedCoach' => $requestedCoach,
             'coaches' => $coaches,
-            'preferredLocationSlug' => $requestedCoach?->location?->slug,
+            'preferredTownIds' => $preferredTownIds,
             'searchPrefill' => [
                 'location' => trim((string) $request->query('location', '')),
                 'date' => trim((string) $request->query('date', '')),

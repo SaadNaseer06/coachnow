@@ -74,6 +74,8 @@ class User extends Authenticatable
         'subscription_ends_at',
         'subscription_cancel_at_period_end',
         'sport',
+        'preferred_town_id',
+        'request_alerts',
     ];
 
     /**
@@ -96,6 +98,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'sms_opt_in' => 'boolean',
             'sms_opt_in_at' => 'datetime',
+            'request_alerts' => 'boolean',
         ];
     }
 
@@ -287,6 +290,19 @@ class User extends Authenticatable
             self::ROLE_COACH => route('coach.dashboard'),
             default => route('player-dashboard'),
         };
+    }
+
+    /** The area a family trains in; members hear first about new requested sessions there. */
+    public function preferredTown(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Town::class, 'preferred_town_id');
+    }
+
+    /** A member with alerts on and an area chosen: emailed (and texted) about new requested sessions there. */
+    public function getsRequestedSessionAlerts(): bool
+    {
+        return $this->isAthlete() && $this->hasActiveSubscription()
+            && $this->request_alerts !== false && $this->preferred_town_id !== null;
     }
 
     public function coach(): HasOne

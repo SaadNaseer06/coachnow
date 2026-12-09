@@ -270,11 +270,11 @@
             </h2>
             <p class="mt-3 text-[14px] text-zinc-500 font-light max-w-md" id="homeFeaturedLead">
               @if (!empty($featuredNearYou))
-                Public group spots and open requests within about 20 miles of you.
+                Open group spots and requested sessions within about 20 miles of you.
               @elseif (!empty($featuredTriedGeo))
                 Nothing closer matched — showing the soonest open sessions citywide.
               @else
-                Public group spots and open session requests — use your location to sort by distance.
+                Open group spots and sessions other families requested. Use your location to sort by distance.
               @endif
             </p>
           </div>
@@ -315,16 +315,25 @@
                       ? (auth()->check() ? $item['book_url'] : route('login').'?redirect='.urlencode($item['book_url']))
                       : ($item['share_url'] ?? route('training-near-you')))
                   : ($item['view_url'] ?? route('request-session'));
+                $isRequested = ($item['kind'] ?? '') !== 'group';
               @endphp
-              <article class="rounded-[16px] border border-zinc-200 bg-[#FAFAFA] p-4 flex flex-col min-h-[210px]">
-                <div class="flex items-center justify-between gap-2 mb-3">
-                  @if (($item['kind'] ?? '') === 'group')
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase tracking-wide">Open group</span>
-                  @else
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-semibold uppercase tracking-wide">Open request</span>
-                  @endif
+              <article class="rounded-[16px] border {{ $isRequested ? 'border-red-200 bg-red-50/40 shadow-[inset_3px_0_0_#ef4444]' : 'border-amber-200 bg-[#FAFAFA] shadow-[inset_3px_0_0_#facc15]' }} p-4 flex flex-col min-h-[210px]">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div class="flex flex-wrap gap-1.5">
+                    @if ($isRequested)
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-brand-red text-white text-[10px] font-semibold uppercase tracking-wide">Requested session</span>
+                      @if (!empty($item['status_label']))
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-[10px] font-semibold uppercase tracking-wide">{{ $item['status_label'] }}</span>
+                      @endif
+                      @if (!empty($item['urgent']))
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase tracking-wide">Urgent request</span>
+                      @endif
+                    @else
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase tracking-wide">Open group</span>
+                    @endif
+                  </div>
                   @if (($item['distance_miles'] ?? null) !== null)
-                    <span class="text-[11px] text-zinc-500">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
+                    <span class="text-[11px] text-zinc-500 shrink-0">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
                   @endif
                 </div>
                 <h3 class="text-[16px] font-medium text-[#191615] leading-snug mb-2">{{ $item['title'] }}</h3>
@@ -342,7 +351,7 @@
                   @if (($item['kind'] ?? '') === 'group')
                     {{ !empty($item['joinable']) ? 'Book Now' : 'View session' }}
                   @else
-                    {{ !empty($item['view_label']) ? $item['view_label'] : 'View request' }}
+                    {{ !empty($item['view_label']) ? $item['view_label'] : 'View & join' }}
                   @endif
                 </a>
               </article>
@@ -354,14 +363,14 @@
               {{ !empty($featuredNearYou) ? 'Nothing open within 20 miles right now' : 'No public sessions listed yet' }}
             </p>
             <p class="text-[14px] text-zinc-500 max-w-md mx-auto">
-              When coaches open leftover group spots or families post open requests, they’ll show up here and on Training Near You.
+              When coaches open group spots or families request a group session, they’ll show up here and on Training Near You.
             </p>
             <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
               <a href="{{ route('training-near-you') }}" class="inline-flex items-center justify-center h-10 px-5 rounded-full bg-brand-red hover:bg-brand-red-hover text-white text-[12px] font-medium transition-colors">
                 Open Training Near You
               </a>
               <a href="{{ route('request-session') }}" class="inline-flex items-center justify-center h-10 px-5 rounded-full border border-zinc-300 bg-white text-[12px] font-medium text-zinc-800 hover:border-brand-red hover:text-brand-red transition-colors">
-                Request a session
+                Request a Coach
               </a>
             </div>
           </div>

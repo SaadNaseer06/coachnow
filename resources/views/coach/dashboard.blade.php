@@ -93,8 +93,8 @@
     <div class="admin-kpi-value">2</div>
     <div class="admin-kpi-trend flat">From this week's sessions</div>
   </article>
-  <article class="admin-kpi coach-kpi-requests" id="coachOpenRequestsKpi" role="button" tabindex="0" aria-label="Open session requests">
-    <div class="admin-kpi-label">Open Session Requests</div>
+  <article class="admin-kpi coach-kpi-requests" id="coachOpenRequestsKpi" role="button" tabindex="0" aria-label="Open coach requests">
+    <div class="admin-kpi-label">Open Coach Requests</div>
     <div class="admin-kpi-value" id="coachOpenRequestCount">{{ $pendingRequestCount ?? collect($sessionRequests ?? [])->where('status', 'open')->count() }}</div>
     <div class="admin-kpi-trend up">Tap to review · Hosted sessions stay open to join</div>
   </article>
@@ -188,7 +188,7 @@
   <div class="admin-card">
     <div class="admin-card-header">
       <div>
-        <h2>Pending Session Requests</h2>
+        <h2>Pending Coach Requests</h2>
         <p>Open marketplace / invited requests waiting for a host</p>
       </div>
       <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-open-session-requests>

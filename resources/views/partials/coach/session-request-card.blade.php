@@ -63,6 +63,14 @@
   data-price-range="{{ $request['price_range'] ?? '' }}"
   data-requested-coach-id="{{ $request['requested_coach_id'] ?? '' }}"
   data-players='@json($players)'
+  data-time-options='@json($request['time_options'] ?? [])'
+  data-session-time="{{ $request['session_time'] ?? '' }}"
+  data-time-window-label="{{ $request['time_window_label'] ?? '' }}"
+  data-needs-location="{{ ! empty($request['needs_location']) ? '1' : '0' }}"
+  data-location-id="{{ $request['location_id'] ?? '' }}"
+  data-area="{{ $request['area'] ?? '' }}"
+  data-min-reached="{{ ($request['min_reached'] ?? true) ? '1' : '0' }}"
+  data-joins-closed="{{ ! empty($request['joins_closed']) ? '1' : '0' }}"
   @if (! empty($request['accept_seconds']) && $isOpen)
     data-accept-seconds="{{ $request['accept_seconds'] }}"
   @endif
@@ -87,6 +95,18 @@
     @endif
   </div>
 
+  @if (! empty($request['is_group']))
+    <div class="coach-req-card__tags">
+      <span class="coach-req-tag coach-req-tag--requested">Requested session</span>
+      @if (! empty($request['public_status']))
+        <span class="coach-req-tag coach-req-tag--status">{{ $request['public_status'] }}</span>
+      @endif
+      @if (! empty($request['urgent']))
+        <span class="coach-req-tag coach-req-tag--urgent">Urgent request</span>
+      @endif
+    </div>
+  @endif
+
   <p class="coach-req-card__target {{ $isTargeted ? '' : 'coach-req-card__target--open' }}">
     @if ($isTargeted)
       @if ($requestedForYou)
@@ -102,7 +122,7 @@
   <div class="coach-req-card__grid">
     <div>
       <dt>When</dt>
-      <dd>{{ $request['when'] ?? '—' }}</dd>
+      <dd>{{ $request['when'] ?? '—' }}@if ($isOpen && ! empty($request['time_window_label']))<span class="coach-req-card__window">Window: {{ $request['time_window_label'] }}</span>@endif</dd>
     </div>
     <div>
       <dt>Location</dt>
@@ -185,7 +205,7 @@
         <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-accept-request>Accept &amp; host</button>
         <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-decline-request>Decline</button>
       </div>
-      <p class="coach-req-card__hint">Accept to set your price. You and the family arrange payment directly; CoachNow doesn’t collect it.</p>
+      <p class="coach-req-card__hint">Accept to confirm the field, start time and your price. You and the family arrange payment directly; CoachNow doesn’t collect it.</p>
     @else
       <p class="coach-req-card__hint">View only — this request is waiting for {{ $isTargeted && $preferredCoach !== '' ? $preferredCoach : 'a coach' }} to accept.</p>
     @endif

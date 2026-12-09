@@ -29,7 +29,7 @@
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>How do I book a session?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-              <div class="faq-body"><p>Open a coach profile, choose Book Now, pick the type of training and one or more open times, then confirm. No open time that suits you? Send a session request instead.</p></div>
+              <div class="faq-body"><p>Open a coach profile, choose Book Now, pick the type of training and one or more open times, then confirm. No open time that suits you? Use Request a Coach instead.</p></div>
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>What sports are available?</span><span class="faq-icon" aria-hidden="true">+</span></button>

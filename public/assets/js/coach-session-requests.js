@@ -45,6 +45,16 @@
   const acceptError = document.getElementById('coachAcceptError');
   const acceptSaveBtn = document.getElementById('coachAcceptSaveBtn');
   const acceptCancelBtn = document.getElementById('coachAcceptCancelBtn');
+  const acceptLocation = document.getElementById('coachAcceptLocation');
+  const acceptOtherWrap = document.getElementById('coachAcceptOtherWrap');
+  const acceptNewName = document.getElementById('coachAcceptNewName');
+  const acceptNewAddress = document.getElementById('coachAcceptNewAddress');
+  const acceptAreaHint = document.getElementById('coachAcceptAreaHint');
+  const acceptTime = document.getElementById('coachAcceptTime');
+  const acceptWindowHint = document.getElementById('coachAcceptWindowHint');
+  const adjustClosed = document.getElementById('coachAdjustClosed');
+  const adjustClosedHint = document.getElementById('coachAdjustClosedHint');
+  let acceptNeedsLocation = false;
 
   if (!modal || !list) return;
 
@@ -373,6 +383,8 @@
     card.dataset.minPlayers = min === '' || min == null ? '' : String(min);
     card.dataset.lookingFor = lookingFor === '' || lookingFor == null ? '' : String(lookingFor);
     card.dataset.coachNote = coachNote;
+    if (req.min_reached !== undefined) card.dataset.minReached = req.min_reached ? '1' : '0';
+    if (req.joins_closed !== undefined) card.dataset.joinsClosed = req.joins_closed ? '1' : '0';
 
     const confirmedCount = roster.filter((p) => p.status === 'confirmed').length;
     const pendingCount = roster.filter((p) => p.status === 'pending' && p.role !== 'requester').length;
@@ -380,7 +392,8 @@
     const status = card.querySelector('.coach-req-status--hosted');
     if (status) {
       const looking = lookingFor === '' ? null : Number(lookingFor);
-      const text = req.status === 'awaiting_deposit' ? 'Awaiting deposit' : (looking === 0 ? 'Full' : 'Open to join');
+      let text = req.status === 'awaiting_deposit' ? 'Awaiting deposit' : (looking === 0 ? 'Full' : 'Open to join');
+      if (req.joins_closed && req.status !== 'awaiting_deposit') text = 'Closed to new players';
       status.innerHTML = `<span class="coach-req-pulse coach-req-pulse--green"></span> ${text}`;
     }
 
@@ -439,8 +452,50 @@
     acceptError.textContent = message;
   }
 
+  function syncAcceptOther() {
+    if (acceptOtherWrap) acceptOtherWrap.hidden = acceptLocation?.value !== 'other';
+  }
+
+  // Start times inside the family's window, with their preferred time picked.
+  function fillAcceptTimes(card) {
+    if (!acceptTime) return;
+    let options = [];
+    try {
+      options = JSON.parse(card.dataset.timeOptions || '[]');
+    } catch {
+      options = [];
+    }
+    const preferred = card.dataset.sessionTime || '';
+    acceptTime.innerHTML = options
+      .map((opt) => `<option value="${escapeHtml(opt.value)}"${opt.value === preferred ? ' selected' : ''}>${escapeHtml(opt.label)}${opt.value === preferred ? ' (family’s choice)' : ''}</option>`)
+      .join('');
+    acceptTime.closest('.coach-adjust-field').hidden = options.length === 0;
+    if (acceptWindowHint) {
+      const windowLabel = card.dataset.timeWindowLabel || '';
+      acceptWindowHint.hidden = !windowLabel;
+      acceptWindowHint.textContent = windowLabel ? `The family asked for ${windowLabel}.` : '';
+    }
+  }
+
   function openAcceptOverlay(card) {
     acceptingId = card.dataset.requestId;
+    acceptNeedsLocation = card.dataset.needsLocation === '1';
+    if (acceptLocation) {
+      const current = card.dataset.locationId || '';
+      const known = current && [...acceptLocation.options].some((o) => o.value === current);
+      acceptLocation.value = known ? current : '';
+    }
+    if (acceptNewName) acceptNewName.value = '';
+    if (acceptNewAddress) acceptNewAddress.value = '';
+    syncAcceptOther();
+    if (acceptAreaHint) {
+      const area = card.dataset.area || '';
+      acceptAreaHint.hidden = !acceptNeedsLocation;
+      acceptAreaHint.textContent = area
+        ? `The family chose the ${area} area. Pick the field you’ll use, or type in a new one.`
+        : 'Pick the field you’ll use, or type in a new one.';
+    }
+    fillAcceptTimes(card);
     const budget = card.dataset.priceRange || '';
     if (acceptPrice) acceptPrice.value = budgetAmount(budget);
     if (acceptNote) acceptNote.value = modal.dataset.paymentNote || '';
@@ -471,6 +526,18 @@
     if (adjustMin) adjustMin.value = min;
     if (adjustLooking) adjustLooking.value = looking;
     if (adjustNote) adjustNote.value = card.dataset.coachNote || '';
+    if (adjustClosed) {
+      const closed = card.dataset.joinsClosed === '1';
+      const minReached = card.dataset.minReached !== '0';
+      adjustClosed.checked = closed;
+      adjustClosed.dataset.initial = closed ? '1' : '0';
+      adjustClosed.disabled = !closed && !minReached;
+      if (adjustClosedHint) {
+        adjustClosedHint.textContent = !minReached && !closed
+          ? `You can close it once ${min || 'the minimum number of'} players are on it. Until then it stays open to attract more.`
+          : 'Families can keep joining until you close it or it’s full.';
+      }
+    }
     if (adjustError) {
       adjustError.hidden = true;
       adjustError.textContent = '';
@@ -590,6 +657,22 @@
     return `<div><dt>Preferred coach</dt><dd>${escapeHtml(name)}</dd></div>`;
   }
 
+  // Until a coach accepts, the family gave a time window; the time shown is their preferred start.
+  function whenFieldHtml(req) {
+    const open = (req.status || 'open') === 'open';
+    const windowLabel = open && req.time_window_label ? `<span class="coach-req-card__window">Window: ${escapeHtml(req.time_window_label)}</span>` : '';
+    return `<div><dt>When</dt><dd>${escapeHtml(req.when || '—')}${windowLabel}</dd></div>`;
+  }
+
+  // Group requests are public "Requested sessions": the same labels families see.
+  function requestTagsHtml(req) {
+    if (!req.is_group) return '';
+    const tags = ['<span class="coach-req-tag coach-req-tag--requested">Requested session</span>'];
+    if (req.public_status) tags.push(`<span class="coach-req-tag coach-req-tag--status">${escapeHtml(req.public_status)}</span>`);
+    if (req.urgent) tags.push('<span class="coach-req-tag coach-req-tag--urgent">Urgent request</span>');
+    return `<div class="coach-req-card__tags">${tags.join('')}</div>`;
+  }
+
   function buildCard(req) {
     const card = document.createElement('article');
     const hosted = ['accepted', 'confirmed', 'awaiting_deposit', 'hosted'].includes(req.status);
@@ -604,6 +687,14 @@
     card.dataset.sessionType = req.session_type || '';
     card.dataset.priceRange = req.price_range || '';
     card.dataset.requestedCoachId = req.requested_coach_id != null ? String(req.requested_coach_id) : '';
+    card.dataset.timeOptions = JSON.stringify(req.time_options || []);
+    card.dataset.sessionTime = req.session_time || '';
+    card.dataset.timeWindowLabel = req.time_window_label || '';
+    card.dataset.needsLocation = req.needs_location ? '1' : '0';
+    card.dataset.locationId = req.location_id != null ? String(req.location_id) : '';
+    card.dataset.area = req.area || '';
+    card.dataset.minReached = req.min_reached === false ? '0' : '1';
+    card.dataset.joinsClosed = req.joins_closed ? '1' : '0';
     // Real deadline from the server (parent's cutoff, or 1h before the session for "Anytime").
     card.dataset.acceptSeconds = String(req.accept_seconds || 0);
     card.dataset.countdownStarted = String(Date.now());
@@ -617,15 +708,16 @@
           <div class="coach-req-card__player">
             <div class="admin-person-fallback">${escapeHtml(req.initials || 'NR')}</div>
             <div>
-              <strong>${escapeHtml(req.name || 'New session request')}</strong>
+              <strong>${escapeHtml(req.name || 'New coach request')}</strong>
               <span>${escapeHtml(req.posted || 'Just now')} · ${escapeHtml(req.id || '')}</span>
             </div>
           </div>
           <span class="coach-req-status coach-req-status--hosted"><span class="coach-req-pulse coach-req-pulse--green"></span> Open to join</span>
         </div>
+        ${requestTagsHtml(req)}
         ${requestedCoachBannerHtml(req)}
         <div class="coach-req-card__grid">
-          <div><dt>When</dt><dd>${escapeHtml(req.when || '—')}</dd></div>
+          ${whenFieldHtml(req)}
           <div><dt>Location</dt><dd>${escapeHtml(req.location || '—')}<span>${escapeHtml(req.city || '')}</span></dd></div>
           <div><dt>Session type</dt><dd data-field="session_type">${escapeHtml(req.session_type || '—')}</dd></div>
           ${preferredCoachFieldHtml(req)}
@@ -646,15 +738,16 @@
         <div class="coach-req-card__player">
           <div class="admin-person-fallback">${escapeHtml(req.initials || 'NR')}</div>
           <div>
-            <strong>${escapeHtml(req.name || 'New session request')}</strong>
+            <strong>${escapeHtml(req.name || 'New coach request')}</strong>
             <span>${escapeHtml(req.posted || 'Just now')} · ${escapeHtml(req.id || '')}</span>
           </div>
         </div>
         <span class="coach-req-status coach-req-status--open"><span class="coach-req-pulse"></span> Needs host</span>
       </div>
+      ${requestTagsHtml(req)}
       ${requestedCoachBannerHtml(req)}
       <div class="coach-req-card__grid">
-        <div><dt>When</dt><dd>${escapeHtml(req.when || '—')}</dd></div>
+        ${whenFieldHtml(req)}
         <div><dt>Location</dt><dd>${escapeHtml(req.location || '—')}<span>${escapeHtml(req.city || '')}</span></dd></div>
         <div><dt>Session type</dt><dd data-field="session_type">${escapeHtml(req.session_type || '—')}</dd></div>
         ${preferredCoachFieldHtml(req)}
@@ -674,7 +767,7 @@
         <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-accept-request data-loading-text="Accepting…">Accept &amp; host</button>
         <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-decline-request data-loading-text="Declining…">Decline</button>
       </div>
-      <p class="coach-req-card__hint">Accept to set your price. You and the family arrange payment directly; CoachNow doesn’t collect it.</p>
+      <p class="coach-req-card__hint">Accept to confirm the field, start time and your price. You and the family arrange payment directly; CoachNow doesn’t collect it.</p>
       ` : `<p class="coach-req-card__hint">View only — this request is waiting for ${escapeHtml(preferredCoachName(req) || 'a coach')} to accept.</p>`}
     `;
 
@@ -795,6 +888,10 @@
           min_players: min === '' ? null : min,
           looking_for: looking === '' ? null : looking,
           coach_note: note || null,
+          // Only sent when the coach changes it.
+          ...(adjustClosed && adjustClosed.checked !== (adjustClosed.dataset.initial === '1')
+            ? { joins_closed: adjustClosed.checked }
+            : {}),
         }),
       });
       const req = payload.data;
@@ -815,6 +912,11 @@
   adjustCancelBtn?.addEventListener('click', closeAdjustOverlay);
 
   acceptCancelBtn?.addEventListener('click', closeAcceptOverlay);
+  acceptLocation?.addEventListener('change', () => {
+    syncAcceptOther();
+    if (acceptError) acceptError.hidden = true;
+    if (acceptLocation.value === 'other') acceptNewName?.focus();
+  });
   acceptPrice?.addEventListener('input', () => {
     if (acceptError) acceptError.hidden = true;
   });
@@ -829,6 +931,18 @@
       return;
     }
 
+    const locationId = acceptLocation?.value || '';
+    if (acceptNeedsLocation && !locationId) {
+      showAcceptError('Choose the field where you’ll train, or enter a new location.');
+      acceptLocation?.focus();
+      return;
+    }
+    if (locationId === 'other' && (!acceptNewName?.value.trim() || !acceptNewAddress?.value.trim())) {
+      showAcceptError('Enter the venue name and its full address so families can find it.');
+      (acceptNewName?.value.trim() ? acceptNewAddress : acceptNewName)?.focus();
+      return;
+    }
+
     const note = acceptNote?.value.trim() || '';
     const phoneInput = document.getElementById('coachAcceptPhone');
     if (phoneInput && !phoneInput.value.trim()) {
@@ -840,7 +954,15 @@
     try {
       const payload = await apiFetch(`/api/session-requests/${encodeURIComponent(id)}/accept`, {
         method: 'POST',
-        body: JSON.stringify({ price_per_player: Number(price), payment_note: note || null, phone: phoneInput?.value.trim() || null }),
+        body: JSON.stringify({
+          price_per_player: Number(price),
+          payment_note: note || null,
+          phone: phoneInput?.value.trim() || null,
+          location_id: locationId === 'other' ? 'other' : (locationId ? Number(locationId) : null),
+          new_location_name: locationId === 'other' ? acceptNewName.value.trim() : null,
+          new_location_address: locationId === 'other' ? acceptNewAddress.value.trim() : null,
+          session_time: acceptTime && !acceptTime.closest('.coach-adjust-field').hidden ? acceptTime.value : null,
+        }),
       });
       // Saved now, so later accepts don't ask again.
       document.getElementById('coachAcceptPhoneField')?.remove();

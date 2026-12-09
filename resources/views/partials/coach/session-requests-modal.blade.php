@@ -19,12 +19,12 @@
     <header class="coach-req-modal__header">
       <div>
         <h2 id="coachSessionRequestsTitle">
-          Session requests
+          Coach requests
           <span class="coach-req-badge" id="coachSessionRequestsModalBadge">{{ $openCount }} need host</span>
         </h2>
-        <p>Accept to set your price and host. Families pay you directly, and you confirm each player once you’ve received their deposit.</p>
+        <p>Accept to confirm the field, start time and your price. Families pay you directly, and you confirm each player once you’ve received their deposit.</p>
       </div>
-      <button type="button" class="coach-req-modal__close" data-close-session-requests aria-label="Close session requests">
+      <button type="button" class="coach-req-modal__close" data-close-session-requests aria-label="Close coach requests">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </header>
@@ -48,10 +48,30 @@
   <div id="coachAcceptOverlay" class="coach-deposit" hidden>
     <div class="coach-deposit__card coach-adjust-card" role="dialog" aria-labelledby="coachAcceptTitle" aria-modal="true">
       <p class="coach-deposit__kicker">Accept &amp; host</p>
-      <h3 id="coachAcceptTitle">Set your price</h3>
-      <p class="coach-deposit__copy">Families see this price and pay you directly. CoachNow doesn’t collect it.</p>
+      <h3 id="coachAcceptTitle">Confirm where, when and your price</h3>
+      <p class="coach-deposit__copy">Everyone on the request is emailed the field and start time. Families pay you directly; CoachNow doesn’t collect it.</p>
 
       <div class="coach-adjust-grid">
+        <div class="coach-adjust-field coach-adjust-field--full" id="coachAcceptWhereField">
+          <label for="coachAcceptLocation">Where you’ll train</label>
+          <select id="coachAcceptLocation">
+            <option value="">Choose a field</option>
+            @foreach ($coachAcceptLocations ?? [] as $acceptLocation)
+              <option value="{{ $acceptLocation->id }}">{{ $acceptLocation->label() }}</option>
+            @endforeach
+            <option value="other">Other location (type it in)…</option>
+          </select>
+          <div class="coach-accept-other" id="coachAcceptOtherWrap" hidden>
+            <input type="text" id="coachAcceptNewName" maxlength="120" placeholder="Park or venue name" aria-label="Park or venue name">
+            <input type="text" id="coachAcceptNewAddress" maxlength="255" placeholder="Full address, e.g. 31155 Pauba Rd, Temecula, CA 92592" aria-label="Full address">
+          </div>
+          <p class="coach-adjust-hint" id="coachAcceptAreaHint" hidden></p>
+        </div>
+        <div class="coach-adjust-field coach-adjust-field--full">
+          <label for="coachAcceptTime">Start time</label>
+          <select id="coachAcceptTime"></select>
+          <p class="coach-adjust-hint" id="coachAcceptWindowHint" hidden></p>
+        </div>
         <div class="coach-adjust-field coach-adjust-field--full">
           <label for="coachAcceptPrice">Price per player ($)</label>
           <input type="number" id="coachAcceptPrice" min="0" max="1000" step="1" inputmode="decimal" placeholder="e.g. 25">
@@ -104,6 +124,13 @@
         <div class="coach-adjust-field coach-adjust-field--full">
           <label for="coachAdjustNote">Note for joiners <span>(optional)</span></label>
           <textarea id="coachAdjustNote" rows="2" placeholder="e.g. Need 2 more U10 players for SAQ"></textarea>
+        </div>
+        <div class="coach-adjust-field coach-adjust-field--full" id="coachAdjustCloseField">
+          <label class="coach-accept-check" for="coachAdjustClosed">
+            <input type="checkbox" id="coachAdjustClosed">
+            <span>Close to new players</span>
+          </label>
+          <p class="coach-adjust-hint" id="coachAdjustClosedHint">Families can keep joining until you close it or it’s full.</p>
         </div>
       </div>
 

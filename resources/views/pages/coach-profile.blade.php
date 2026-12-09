@@ -312,7 +312,7 @@
                 @endforeach
               </ul>
               @else
-              <p class="mt-5 text-[13px] text-zinc-400">This coach has not published weekly availability yet. You can still <a href="{{ route('request-session', ['coach' => $coach->id]) }}" class="text-brand-red underline">request a session</a>.</p>
+              <p class="mt-5 text-[13px] text-zinc-400">This coach has not published weekly availability yet. You can still <a href="{{ route('request-session', ['coach' => $coach->id]) }}" class="text-brand-red underline">request a coach</a>.</p>
               @endif
             </div>
           </div>
@@ -366,7 +366,7 @@
             <a href="{{ auth()->check() ? route('book-coach', $coach) : route('login') }}" data-book-now
               class="w-full h-11 rounded-[10px] mt-4 bg-brand-red hover:bg-brand-red-hover text-white text-[12px] lg:text-[13px] font-semibold transition-colors inline-flex items-center justify-center gap-2"><img src="{{ asset('assets/Group 273355246-1.svg') }}" alt="" class="w-4 h-4 object-contain" style="filter:brightness(0) invert(1)">Book Now</a>
             <a href="{{ auth()->check() ? route('request-session', ['coach' => $coach->publicToken()]) : route('login') }}"
-              class="w-full h-11 rounded-[10px] mt-3 border border-white/25 bg-transparent text-white text-[12px] lg:text-[13px] font-medium hover:bg-brand-red hover:border-brand-red transition-colors inline-flex items-center justify-center">Request a session</a>
+              class="w-full h-11 rounded-[10px] mt-3 border border-white/25 bg-transparent text-white text-[12px] lg:text-[13px] font-medium hover:bg-brand-red hover:border-brand-red transition-colors inline-flex items-center justify-center">Request a Coach</a>
             @elseif (auth()->user()->isCoach() && (int) auth()->user()->coach?->id === (int) $coach->id)
             <a href="{{ route('coach.profile') }}"
               class="w-full h-11 rounded-[10px] mt-4 bg-brand-red hover:bg-brand-red-hover text-white text-[12px] lg:text-[13px] font-semibold transition-colors inline-flex items-center justify-center">Edit my listing</a>
@@ -374,7 +374,7 @@
             <a href="{{ route('contact') }}"
               class="w-full h-11 rounded-[10px] mt-3 border border-white/25 bg-transparent text-white text-[12px] lg:text-[13px] font-medium hover:bg-brand-red hover:border-brand-red transition-colors inline-flex items-center justify-center gap-2"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path><path d="M8 9h8M8 13h5"></path></svg>Send Message</a>
 
-            <p class="text-[11px] lg:text-[12px] text-zinc-400 leading-[1.6] mt-4">Book Now shows the coach’s session types, open times and locations.<br>Request a session is for open marketplace criteria.</p>
+            <p class="text-[11px] lg:text-[12px] text-zinc-400 leading-[1.6] mt-4">Book Now shows the coach’s session types, open times and locations.<br>Request a Coach is for when no open time suits you.</p>
           </div>
 
           <div class="rounded-[14px] border border-white/10 bg-[#141618] overflow-hidden">

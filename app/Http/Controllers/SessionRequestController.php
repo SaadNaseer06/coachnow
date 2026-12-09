@@ -8,10 +8,12 @@ use App\Models\CoachGroupSession;
 use App\Models\Location;
 use App\Models\SessionRequest;
 use App\Models\SessionRequestPlayer;
+use App\Models\Town;
 use App\Models\User;
 use App\Services\AppMailer;
 use App\Rules\PhoneNumber;
 use App\Services\SessionBookingService;
+use App\Support\CoachLocation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -67,7 +69,7 @@ class SessionRequestController extends Controller
             ->firstOrFail();
 
         if (! $session->canBeViewedBy($request->user())) {
-            return response()->json(['message' => 'You cannot view this session request.'], 403);
+            return response()->json(['message' => 'You cannot view this coach request.'], 403);
         }
 
         return response()->json(['data' => $this->dataFor($session, $request->user(), $this->resolveCoachProfile($request))]);
@@ -76,12 +78,16 @@ class SessionRequestController extends Controller
     public function store(Request $request): JsonResponse
     {
         // Open to every parent account (the route is parents-only); no membership needed.
+        // Families choose an area (Temecula, Murrieta…); the coach who accepts sets the field.
+        // Older pages sent a park instead, which still works.
         $data = $request->validate([
+            'town_id' => ['nullable', 'integer', 'exists:towns,id'],
             'location_id' => ['nullable', 'string'],
-            'location_name' => ['required', 'string', 'max:120'],
+            'location_name' => ['required_without:town_id', 'nullable', 'string', 'max:120'],
             'location_city' => ['nullable', 'string', 'max:120'],
             'session_date' => ['required', 'date', 'after_or_equal:today'],
             'session_time' => ['nullable', 'string', 'max:20'],
+            'time_window' => ['nullable', 'string', Rule::in(array_keys(SessionRequest::TIME_WINDOWS))],
             'session_type' => ['required', 'string', 'max:160'],
             'sport' => ['required', 'string', Rule::in(User::SPORTS)],
             'age_range' => ['nullable', 'string', 'max:255'], // e.g. "U10, U11" — optional, multi-select
@@ -97,12 +103,14 @@ class SessionRequestController extends Controller
             'requested_coach_ids.*' => ['integer', 'exists:coaches,id'],
         ], [
             'phone.required' => 'Add a phone number so your coach can reach you.',
+            'location_name.required_without' => 'Choose your preferred area.',
         ]);
 
         $user = $request->user();
         $this->savePhone($user, $data['phone'] ?? null);
+        $town = ! empty($data['town_id']) ? Town::query()->find($data['town_id']) : null;
         $location = null;
-        if (! empty($data['location_id'])) {
+        if (! $town && ! empty($data['location_id'])) {
             $location = Location::query()
                 ->where(function ($q) use ($data) {
                     $q->where('slug', $data['location_id']);
@@ -146,6 +154,13 @@ class SessionRequestController extends Controller
             }
         }
 
+        $window = $data['time_window'] ?? null;
+        if ($window && $time && ! (new SessionRequest(['time_window' => $window]))->timeFitsWindow($time)) {
+            return response()->json([
+                'message' => 'Pick a start time inside your '.Str::lower($window).' window.',
+            ], 422);
+        }
+
         $conflict = SessionRequest::schedulingConflictMessage(
             $user->id,
             $data['session_date'],
@@ -156,15 +171,17 @@ class SessionRequestController extends Controller
             return response()->json(['message' => $conflict], 422);
         }
 
-        $session = DB::transaction(function () use ($data, $user, $location, $time, $requestedCoach, $invitedCoaches) {
+        $session = DB::transaction(function () use ($data, $user, $location, $town, $window, $time, $requestedCoach, $invitedCoaches) {
             $session = SessionRequest::query()->create([
                 'reference' => SessionRequest::generateReference(),
                 'requester_id' => $user->id,
                 'location_id' => $location?->id,
-                'location_name' => $data['location_name'],
-                'location_city' => $data['location_city'] ?? $location?->area,
+                'location_name' => $town?->name ?? $data['location_name'],
+                'location_city' => $town?->name ?? $data['location_city'] ?? $location?->area,
+                'town_id' => $town?->id,
                 'session_date' => $data['session_date'],
                 'session_time' => $time,
+                'time_window' => $window,
                 'session_type' => $data['session_type'],
                 'sport' => $data['sport'],
                 'age_range' => $data['age_range'] ?? null,
@@ -201,6 +218,11 @@ class SessionRequestController extends Controller
             return $session->load(['players', 'requester', 'hostCoach.user', 'requestedCoach.user', 'invitedCoaches', 'location']);
         });
 
+        // Their first area becomes the one they get new-session alerts for.
+        if ($town && ! $user->preferred_town_id) {
+            $user->forceFill(['preferred_town_id' => $town->id])->save();
+        }
+
         $payload = $session->toPortalArray();
         $this->broadcastSessionRequest($payload, 'created');
         app(AppMailer::class)->sendSessionRequestConfirmation($session);
@@ -229,7 +251,7 @@ class SessionRequestController extends Controller
 
         $user = $request->user();
         if ($user?->isAdmin()) {
-            return response()->json(['message' => 'Admins can view session requests but cannot accept them.'], 403);
+            return response()->json(['message' => 'Admins can view coach requests but cannot accept them.'], 403);
         }
 
         $coach = $this->resolveCoachProfile($request);
@@ -238,14 +260,14 @@ class SessionRequestController extends Controller
         }
 
         if ($coach->status !== 'active') {
-            return response()->json(['message' => 'Only active coaches can accept session requests.'], 422);
+            return response()->json(['message' => 'Only active coaches can accept coach requests.'], 422);
         }
 
         // Open marketplace (not targeted to specific coaches): free for everyone during the
         // launch window, then subscribed coaches only. Direct requests/bookings are always allowed.
         if (! $session->isTargeted() && ! $coach->hasMarketplaceAccess()) {
             return response()->json([
-                'message' => 'Open session requests require a CoachNow subscription with marketplace access. You can still accept requests sent directly to you and take direct bookings.',
+                'message' => 'Open coach requests require a CoachNow subscription with marketplace access. You can still accept requests sent directly to you and take direct bookings.',
             ], 403);
         }
 
@@ -257,15 +279,52 @@ class SessionRequestController extends Controller
             'price_per_player' => ['required', 'numeric', 'min:0', 'max:1000'],
             'payment_note' => ['nullable', 'string', 'max:500'],
             'phone' => [Rule::requiredIf(blank($user->phone)), 'nullable', 'string', 'max:40', new PhoneNumber],
+            'session_time' => ['nullable', 'string', 'max:20'],
         ], [
             'price_per_player.required' => 'Enter your price per player.',
             'phone.required' => 'Add your mobile number so families can call or text you.',
         ]);
-        $this->savePhone($user, $data['phone'] ?? null);
+
+        // The family chose an area, so the coach confirms the exact field: one of theirs, a
+        // park, or a new place they type in.
+        CoachLocation::resolve($request, $coach);
+        $place = $request->validate([
+            'location_id' => [Rule::requiredIf($session->needsField()), 'nullable', 'integer', CoachLocation::rule($coach)],
+        ], [
+            'location_id.required' => 'Choose the field where you’ll train, or enter a new location.',
+            'location_id.exists' => 'Choose one of your locations, or enter a new one.',
+        ]);
+        $location = ! empty($place['location_id']) ? Location::query()->find($place['location_id']) : null;
 
         $time = $session->session_time
             ? Carbon::parse($session->session_time)->format('H:i:s')
             : null;
+
+        // The coach confirms a start time inside the family's window.
+        if (! empty($data['session_time'])) {
+            try {
+                $picked = Carbon::parse($data['session_time'])->format('H:i:s');
+            } catch (\Throwable) {
+                return response()->json(['message' => 'Choose a start time.'], 422);
+            }
+
+            if (! $session->timeFitsWindow($picked)) {
+                $window = $session->timeWindowLabel();
+
+                return response()->json([
+                    'message' => $window !== ''
+                        ? 'Pick a start time inside the family’s window: '.$window.'.'
+                        : 'Pick a start time between 8 AM and 10 PM.',
+                ], 422);
+            }
+
+            if ($session->session_date && Carbon::parse($session->session_date->toDateString().' '.$picked)->lte(now())) {
+                return response()->json(['message' => 'That start time has already passed. Pick a later time.'], 422);
+            }
+
+            $time = $picked;
+        }
+        $this->savePhone($user, $data['phone'] ?? null);
 
         if ($session->session_date) {
             $conflict = SessionRequest::schedulingConflictMessage(
@@ -283,7 +342,7 @@ class SessionRequestController extends Controller
         }
 
         // Locked so that when two coaches accept together, only the first gets it.
-        $won = DB::transaction(function () use ($session, $coach, $data) {
+        $won = DB::transaction(function () use ($session, $coach, $data, $location, $time) {
             $locked = SessionRequest::query()->lockForUpdate()->find($session->id);
             if (! $locked || $locked->status !== 'open') {
                 return false;
@@ -296,6 +355,10 @@ class SessionRequestController extends Controller
                 'accepted_at' => now(),
                 'price_per_player' => $data['price_per_player'],
                 'payment_note' => $note,
+                'location_id' => $location?->id ?? $locked->location_id,
+                'location_name' => $location?->name ?? $locked->location_name,
+                'location_city' => $location ? ($location->area ?: $locked->location_city) : $locked->location_city,
+                'session_time' => $time ?? $locked->session_time,
             ]);
 
             $coach->forceFill([
@@ -362,7 +425,7 @@ class SessionRequestController extends Controller
 
         $user = $request->user();
         if ($user?->isAdmin()) {
-            return response()->json(['message' => 'Admins can view session requests but cannot decline them.'], 403);
+            return response()->json(['message' => 'Admins can view coach requests but cannot decline them.'], 403);
         }
 
         if ($session->status !== 'open') {
@@ -437,8 +500,8 @@ class SessionRequestController extends Controller
             ->where('reference', $reference)
             ->firstOrFail();
 
-        // Families can ask to join before or after a coach accepts. Requests sent to specific
-        // coaches stay private.
+        // Families can ask to join before or after a coach accepts. Group requests are public,
+        // even when sent to chosen coaches; a 1-on-1 sent to a coach stays private.
         $waitingForCoach = $session->status === 'open';
         if ($session->isUnhostedAndExpired()) {
             return response()->json(['message' => 'No coach accepted this request before its deadline, so it is closed.'], 422);
@@ -447,8 +510,12 @@ class SessionRequestController extends Controller
             return response()->json(['message' => 'This request is no longer open to join.'], 422);
         }
 
-        if ($session->isTargeted()) {
+        if ($session->isTargeted() && ! $session->isGroupRequest()) {
             return response()->json(['message' => 'This request was sent to a specific coach and is private.'], 403);
+        }
+
+        if ($session->isClosedToJoins()) {
+            return response()->json(['message' => 'The coach closed this session to new players.'], 422);
         }
 
         if ($session->isJoinClosed()) {
@@ -554,7 +621,7 @@ class SessionRequestController extends Controller
             return response()->json([
                 'message' => $session->requester_id === $user?->id
                     ? 'Only open requests waiting for a coach can be cancelled.'
-                    : 'You can only cancel session requests you created.',
+                    : 'You can only cancel coach requests you created.',
             ], 403);
         }
 
@@ -566,7 +633,7 @@ class SessionRequestController extends Controller
         return response()->json([
             'data' => $payload,
             'player' => $session->toPlayerDashboardArray($user),
-            'message' => 'Session request cancelled.',
+            'message' => 'Coach request cancelled.',
         ]);
     }
 
@@ -582,7 +649,7 @@ class SessionRequestController extends Controller
         $isHost = $coach && $session->host_coach_id === $coach->id;
 
         if ($user->isAdmin() && ! $isHost) {
-            return response()->json(['message' => 'Admins can view session requests but cannot accept or adjust them.'], 403);
+            return response()->json(['message' => 'Admins can view coach requests but cannot accept or adjust them.'], 403);
         }
 
         if (! $isHost) {
@@ -595,6 +662,7 @@ class SessionRequestController extends Controller
             'looking_for' => ['nullable', 'integer', 'min:0', 'max:30'],
             'coach_note' => ['nullable', 'string', 'max:1000'],
             'status' => ['nullable', Rule::in(['hosted', 'awaiting_deposit', 'confirmed', 'expired', 'cancelled'])],
+            'joins_closed' => ['nullable', 'boolean'],
         ]);
 
         if (($data['max_players'] ?? null) !== null && $data['max_players'] < $session->placesTaken()) {
@@ -606,7 +674,7 @@ class SessionRequestController extends Controller
         if (array_key_exists('status', $data) && $data['status'] !== null) {
             $hostedStatuses = ['hosted', 'awaiting_deposit', 'confirmed'];
             if ($session->status === 'open' && in_array($data['status'], $hostedStatuses, true)) {
-                return response()->json(['message' => 'Use Accept to host a session request.'], 403);
+                return response()->json(['message' => 'Use Accept to host a coach request.'], 403);
             }
         }
 
@@ -617,6 +685,17 @@ class SessionRequestController extends Controller
             'coach_note',
             'status',
         ])->all());
+
+        // Once the family's minimum is on it, the coach can keep it open or close it.
+        if (array_key_exists('joins_closed', $data) && $data['joins_closed'] !== null) {
+            if ($data['joins_closed'] && $session->needsMorePlayers()) {
+                return response()->json([
+                    'message' => 'You can close it to new players once '.$session->min_players.' players are on it.',
+                ], 422);
+            }
+
+            $session->joins_closed_at = $data['joins_closed'] ? ($session->joins_closed_at ?? now()) : null;
+        }
         $session->save();
 
         // The calendar group has to match, or confirming would disagree with what's shown here.
@@ -666,8 +745,8 @@ class SessionRequestController extends Controller
     }
 
     /**
-     * Email (and text) the coaches who can take a new request once the family's page has its
-     * answer, so a long list of coaches never slows them down. Sent once per request.
+     * Email (and text) the coaches who can take a new request, and members in its area, once the
+     * family's page has its answer, so a long list never slows them down. Sent once per request.
      */
     private function alertCoachesAfterResponse(int $sessionId): void
     {
@@ -679,6 +758,11 @@ class SessionRequestController extends Controller
             $session = SessionRequest::query()->find($sessionId);
             if ($session && $session->status === 'open') {
                 app(AppMailer::class)->notifyCoachesOfNewRequest($session);
+
+                // Members who chose this area hear about new group sessions first.
+                if ($session->isGroupRequest()) {
+                    app(AppMailer::class)->notifyMembersOfNewRequest($session);
+                }
             }
         });
     }

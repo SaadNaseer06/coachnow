@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Request a Session | CoachNow')
-@section('meta_description', 'Request a training session when coaches are not available. Coaches and players can accept or join open requests until 1 hour before start.')
+@section('title', 'Request a Coach | CoachNow')
+@section('meta_description', 'Request a coach for the area and time you want. Coaches nearby are notified, and other families can join your group session until 1 hour before start.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">
@@ -16,9 +16,9 @@
     class="relative min-h-[420px] lg:min-h-[440px] pt-[106px] pb-[64px] flex items-center bg-zinc-950 text-white overflow-hidden"
     style="background-image: linear-gradient(90deg, rgba(12,13,14,0.88) 0%, rgba(12,13,14,0.62) 36%, rgba(12,13,14,0.16) 70%, rgba(12,13,14,0.04) 100%), linear-gradient(180deg, rgba(12,13,14,0.10) 0%, rgba(12,13,14,0.10) 45%, rgba(10,11,12,0.62) 100%), url('{{ asset("assets/hero-bg.png") }}'); background-size: cover; background-position: center bottom;">
     <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16 w-full relative z-10">
-      <div class="hero-fade-target inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-[11px] sm:text-xs font-semibold tracking-[0.08em] uppercase mb-4 shadow-[0_4px_14px_rgba(218,2,12,0.3)]" style="--hero-delay:40ms">Request Session</div>
-      <h1 class="hero-fade-target max-w-[820px] text-4xl sm:text-5xl md:text-[3.1rem] lg:text-[3.4rem] font-medium tracking-[-0.01em] text-white leading-[1.04] mb-4" style="--hero-delay:110ms">No coach available?<br>Request a session.</h1>
-      <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[600px] leading-[1.7] font-light" style="--hero-delay:180ms">Request a specific coach, or leave it open so any nearby coach can accept. After someone hosts, other players can join until 1 hour before it starts.</p>
+      <div class="hero-fade-target inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-[11px] sm:text-xs font-semibold tracking-[0.08em] uppercase mb-4 shadow-[0_4px_14px_rgba(218,2,12,0.3)]" style="--hero-delay:40ms">Request a Coach</div>
+      <h1 class="hero-fade-target max-w-[820px] text-4xl sm:text-5xl md:text-[3.1rem] lg:text-[3.4rem] font-medium tracking-[-0.01em] text-white leading-[1.04] mb-4" style="--hero-delay:110ms">No coach available?<br>Request a Coach.</h1>
+      <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[600px] leading-[1.7] font-light" style="--hero-delay:180ms">Choose your area and the time that suits you. Coaches nearby are notified, and the coach who accepts confirms the field and start time. Other families can join a group session until 1 hour before it starts. It’s free to request.</p>
     </div>
   </section>
 
@@ -38,21 +38,21 @@
             </div>
             <ol class="req-progress__steps" id="reqProgressSteps">
               <li class="is-active" data-step="1">Request</li>
-              <li data-step="2">Location</li>
+              <li data-step="2">Area</li>
               <li data-step="3">Time</li>
               <li data-step="4">Details</li>
             </ol>
           </div>
 
-          <div class="req-stage" id="reqStage" @if(!empty($preferredLocationSlug)) data-preferred-location="{{ $preferredLocationSlug }}" @endif>
+          <div class="req-stage" id="reqStage" data-preferred-towns="{{ implode(',', $preferredTownIds ?? []) }}">
             {{-- Step 1 --}}
             <section class="req-step is-active" data-step="1" aria-labelledby="reqStep1Title">
               <div class="req-card">
                 <header class="req-head">
                   <h2 id="reqStep1Title" class="req-title">What session do you need?</h2>
                   @if (! empty($requestedCoach))
-                    <p class="req-lead">Requesting <strong>{{ $requestedCoach->display_name }}</strong>. Only this coach can accept — other coaches will not see it.</p>
-                    <input type="hidden" id="reqRequestedCoachId" value="{{ $requestedCoach->id }}" data-coach-rate="{{ $requestedCoach->rate }}" data-coach-ages="{{ $requestedCoach->ages }}" data-coach-specialty="{{ $requestedCoach->specialty }}">
+                    <p class="req-lead">Requesting <strong>{{ $requestedCoach->display_name }}</strong>. Only this coach can accept. A group session still shows on Training Near You so other families can join.</p>
+                    <input type="hidden" id="reqRequestedCoachId" value="{{ $requestedCoach->id }}" data-coach-rate="{{ $requestedCoach->rate }}" data-coach-ages="{{ $requestedCoach->ages }}" data-coach-specialty="{{ $requestedCoach->specialty }}" data-town-ids="{{ $requestedCoach->towns->pluck('id')->implode(',') }}">
                     <input type="hidden" id="reqCoachMode" value="locked">
                   @else
                     <p class="req-lead">Send this to every eligible coach, or pick the coaches you want notified.</p>
@@ -74,12 +74,14 @@
                               data-coach-rate="{{ $coachOption->rate }}"
                               data-coach-ages="{{ $coachOption->ages }}"
                               data-coach-specialty="{{ $coachOption->specialty }}"
-                              data-park-id="{{ $coachOption->location?->slug }}"
+                              data-town-ids="{{ $coachOption->towns->pluck('id')->implode(',') }}"
                               data-coach-name="{{ $coachOption->display_name }}"
                             >
                             <span>
                               <strong>{{ $coachOption->display_name }}</strong>
-                              @if($coachOption->location)
+                              @if ($coachOption->towns->isNotEmpty())
+                                <em>{{ $coachOption->towns->pluck('name')->implode(', ') }}</em>
+                              @elseif ($coachOption->location)
                                 <em>{{ $coachOption->location->name }}</em>
                               @endif
                             </span>
@@ -92,34 +94,6 @@
                 </header>
 
                 <form id="reqFormStep1" class="req-form" novalidate>
-                  <div class="req-field">
-                    <label for="reqLocation">Search parks</label>
-                    <div class="req-input-wrap">
-                      <svg class="req-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-4.5 7-11a7 7 0 1 0-14 0c0 6.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                      <input
-                        type="text"
-                        id="reqLocation"
-                        name="location"
-                        placeholder="{{ !empty($requestedCoach?->location) ? 'e.g. '.$requestedCoach->location->name : 'Optional — or pick a park on the next step' }}"
-                        autocomplete="off"
-                      >
-                    </div>
-                    @if (! empty($requestedCoach?->location))
-                      <p class="req-field-hint" id="reqCoachParkHint">
-                        {{ $requestedCoach->display_name }}’s usual park is
-                        <button type="button" class="req-inline-chip" id="reqUseCoachPark" data-park-name="{{ $requestedCoach->location->name }}" data-park-city="{{ $requestedCoach->location->area }}" data-park-id="{{ $requestedCoach->location->slug }}">
-                          {{ $requestedCoach->location->name }}
-                        </button>
-                        — tap to use it, or search another park.
-                      </p>
-                    @endif
-                    <button type="button" class="req-link-btn" id="reqUseLocation">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-                      Sort by nearest parks
-                    </button>
-                    <p class="req-field-hint">Park is optional here. You’ll pick one on the next step.</p>
-                  </div>
-
                   <div class="req-field-row">
                     <div class="req-field">
                       <label for="reqSport">Sport</label>
@@ -141,7 +115,7 @@
                   </div>
 
                   <div class="req-field">
-                    <label for="reqPreferredTime">Preferred time</label>
+                    <label for="reqPreferredTime">Time window</label>
                     <select id="reqPreferredTime" name="preferred_time" required>
                       <option value="" disabled selected>Select a time window</option>
                       <option value="Anytime">Anytime</option>
@@ -152,7 +126,7 @@
                   </div>
 
                   <div class="req-actions">
-                    <button type="submit" class="req-btn req-btn--primary">Continue to parks</button>
+                    <button type="submit" class="req-btn req-btn--primary">Continue to areas</button>
                   </div>
                 </form>
               </div>
@@ -166,59 +140,31 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
                   </button>
                   <div>
-                    <h2 id="reqStep2Title" class="req-title req-title--sm">Choose a location</h2>
-                    <p class="req-lead req-lead--sm" id="reqLocationStepLead">Pick a park to continue. Search is optional.</p>
+                    <h2 id="reqStep2Title" class="req-title req-title--sm">Choose Your Preferred Area</h2>
+                    <p class="req-lead req-lead--sm">Pick the area you’d like to train in. The coach who accepts chooses the exact field and confirms the start time.</p>
                   </div>
                 </header>
 
-                <div class="req-loc-toolbar">
-                  <label class="req-search-bar" for="reqLocationRefine">
-                    <span class="req-search-bar__icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    </span>
-                    <input type="search" id="reqLocationRefine" placeholder="Search parks, city, or ZIP" autocomplete="off" aria-label="Search parks">
-                    <button type="button" class="req-search-bar__action" id="reqShowAllLocations">All parks</button>
-                  </label>
-                </div>
-
-                <p class="req-loc-count" id="reqLocationCount" hidden></p>
-                <div class="req-locations" id="reqLocations">
-                  @forelse ($locations ?? [] as $loc)
-                  <article
-                    class="req-loc-card"
-                    data-location-id="{{ $loc->slug }}"
-                    data-location-name="{{ $loc->name }}"
-                    data-location-city="{{ $loc->area }}"
-                    data-distance="{{ (float) $loc->distance_miles }}"
-                    data-lat="{{ $loc->latitude !== null ? $loc->latitude : '' }}"
-                    data-lng="{{ $loc->longitude !== null ? $loc->longitude : '' }}"
-                    tabindex="0"
-                    role="button"
-                    aria-label="Select {{ $loc->name }}"
-                  >
-                    <div class="req-loc-card__media" style="background-image:url('{{ asset($loc->image_path ?: 'assets/Background.png') }}')">
-                      <span class="req-loc-card__distance" data-distance-label>{{ number_format((float) $loc->distance_miles, 1) }} mi</span>
-                      <span class="req-loc-card__badge" hidden>Recommended</span>
-                    </div>
-                    <div class="req-loc-card__body">
-                      <div class="req-loc-card__text">
-                        <h3>{{ $loc->name }}</h3>
-                        <p>{{ $loc->area }}</p>
-                        <p class="req-loc-card__meta">
-                          <span class="req-dot"></span>
-                          {{ $loc->coaches_count }} coach{{ $loc->coaches_count === 1 ? '' : 'es' }} nearby
-                        </p>
-                      </div>
-                      <button type="button" class="req-loc-card__cta">View times <span aria-hidden="true">→</span></button>
-                    </div>
-                  </article>
+                <div class="req-areas" id="reqAreas">
+                  @forelse ($towns ?? [] as $town)
+                    <button
+                      type="button"
+                      class="req-area-card"
+                      data-town-id="{{ $town->id }}"
+                      data-town-name="{{ $town->name }}"
+                      aria-label="Choose {{ $town->name }}"
+                    >
+                      <span class="req-area-card__badge" hidden>Your area</span>
+                      <span class="req-area-card__name">{{ $town->name }}</span>
+                      <span class="req-area-card__meta">
+                        <span class="req-dot{{ $town->coaches_count ? '' : ' req-dot--none' }}"></span>
+                        {{ $town->coaches_count }} coach{{ $town->coaches_count === 1 ? '' : 'es' }} in this area
+                      </span>
+                      <span class="req-area-card__cta">Choose <span aria-hidden="true">→</span></span>
+                    </button>
                   @empty
-                  <p class="text-[13px] text-zinc-500">No park locations are available yet.</p>
+                    <p class="text-[13px] text-zinc-500">No areas are available yet.</p>
                   @endforelse
-                </div>
-                <div class="req-loc-empty" id="reqLocationEmpty" hidden>
-                  <p>No parks matched your search.</p>
-                  <button type="button" class="req-btn req-btn--ghost" id="reqLocationEmptyClear">Show all parks</button>
                 </div>
               </div>
             </section>
@@ -227,12 +173,12 @@
             <section class="req-step" data-step="3" aria-labelledby="reqStep3Title" hidden>
               <div class="req-card">
                 <header class="req-head req-head--row">
-                  <button type="button" class="req-back" data-go-step="2" aria-label="Back to locations">
+                  <button type="button" class="req-back" data-go-step="2" aria-label="Back to areas">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
                   </button>
                   <div>
-                    <h2 id="reqStep3Title" class="req-title req-title--sm">Pick a time at <span id="reqSelectedLocationLabel">your park</span></h2>
-                    <p class="req-lead req-lead--sm">Choose the day and start time you are requesting.</p>
+                    <h2 id="reqStep3Title" class="req-title req-title--sm">Pick a preferred start time in <span id="reqSelectedAreaLabel">your area</span></h2>
+                    <p class="req-lead req-lead--sm">Choose the day and the start time you’d like. The coach confirms the exact time within your <strong id="reqWindowLabel">time window</strong>.</p>
                   </div>
                 </header>
 
@@ -422,7 +368,7 @@
                   <div class="req-deposit req-deposit--waiting" id="reqWaitingCoach">
                     <div class="req-deposit__badge req-deposit__badge--wait">No payment due</div>
                     <h3>Waiting for a coach</h3>
-                    <p>When a coach accepts, you’ll see their contact details here and arrange payment directly with them.</p>
+                    <p>When a coach accepts, they confirm the field and start time. You’ll see their contact details here and arrange payment directly with them.</p>
                   </div>
 
                   <div class="req-deposit req-deposit--paid" id="reqCoachAccepted" hidden>
@@ -432,13 +378,13 @@
                   </div>
 
                   <div class="req-live-card__footer">
-                    <p>Other players can join until <strong>1 hour before</strong> the session starts.</p>
+                    <p>Group sessions show on <a href="{{ route('training-near-you') }}">Training Near You</a> straight away, so other families can join until <strong>1 hour before</strong> it starts.</p>
                   </div>
                 </div>
 
                 <div class="req-actions req-actions--stack">
                   <a href="{{ route('player-dashboard') }}" class="req-btn req-btn--primary">Go to player dashboard</a>
-                  <button type="button" class="req-btn req-btn--ghost" id="reqStartAnother">Request another session</button>
+                  <button type="button" class="req-btn req-btn--ghost" id="reqStartAnother">Request another coach</button>
                 </div>
               </div>
             </section>
@@ -453,28 +399,28 @@
                 <span class="req-steps-list__num">1</span>
                 <div>
                   <strong>You post a request</strong>
-                  <p>Choose a location and time. There’s no payment to submit.</p>
+                  <p>Choose your area and a time window. It’s free, with no payment to submit.</p>
                 </div>
               </li>
               <li>
                 <span class="req-steps-list__num">2</span>
                 <div>
                   <strong>A coach accepts</strong>
-                  <p>They set the price. You contact each other and arrange payment directly.</p>
+                  <p>They confirm the field and start time, and set the price. You arrange payment with them directly.</p>
                 </div>
               </li>
               <li>
                 <span class="req-steps-list__num">3</span>
                 <div>
                   <strong>The coach confirms</strong>
-                  <p>Once your deposit is received, your place is confirmed. Other families can ask to join until 1 hour before start.</p>
+                  <p>Once your deposit is received, your place is confirmed. Other families can join a group session until 1 hour before start.</p>
                 </div>
               </li>
             </ol>
           </div>
 
           <div class="req-aside-card req-aside-card--dark">
-            <h3 class="req-aside-title req-aside-title--light">Why request a session?</h3>
+            <h3 class="req-aside-title req-aside-title--light">Why request a coach?</h3>
             <ul class="req-benefits">
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>

@@ -35,7 +35,7 @@
         <li><a href="{{ route('find-a-coach') }}" class="{{ request()->routeIs('find-a-coach', 'coach-profile', 'book-coach') ? $navActive : $navIdle }}">Find a Coach</a></li>
         <li><a href="{{ route('training-near-you') }}" class="{{ request()->routeIs('training-near-you', 'group-session.share') ? $navActive : $navIdle }}">Open Group Sessions</a></li>
         @if ($showRequestSession)
-          <li><a href="{{ route('request-session') }}" class="{{ request()->routeIs('request-session') ? $navActive : $navIdle }}">Request Session</a></li>
+          <li><a href="{{ route('request-session') }}" class="{{ request()->routeIs('request-session') ? $navActive : $navIdle }}">Request a Coach</a></li>
         @endif
         @if ($showBecomeCoach)
           <li><a href="{{ route('become-a-coach') }}" class="{{ request()->routeIs('become-a-coach') ? $navActive : $navIdle }}">Become a Coach</a></li>
@@ -101,7 +101,7 @@
       <li><a href="{{ route('find-a-coach') }}" class="{{ request()->routeIs('find-a-coach', 'coach-profile', 'book-coach') ? $mobileActive : $mobileIdle }}">Find a Coach</a></li>
       <li><a href="{{ route('training-near-you') }}" class="{{ request()->routeIs('training-near-you', 'group-session.share') ? $mobileActive : $mobileIdle }}">Open Group Sessions</a></li>
       @if ($showRequestSession)
-        <li><a href="{{ route('request-session') }}" class="{{ request()->routeIs('request-session') ? $mobileActive : $mobileIdle }}">Request Session</a></li>
+        <li><a href="{{ route('request-session') }}" class="{{ request()->routeIs('request-session') ? $mobileActive : $mobileIdle }}">Request a Coach</a></li>
       @endif
       @if ($showBecomeCoach)
         <li><a href="{{ route('become-a-coach') }}" class="{{ request()->routeIs('become-a-coach') ? $mobileActive : $mobileIdle }}">Become a Coach</a></li>

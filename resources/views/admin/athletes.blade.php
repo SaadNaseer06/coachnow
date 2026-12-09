@@ -132,7 +132,7 @@
 
       const sessions = Number(form.dataset.sessions || 0);
       const message = `This permanently deletes ${form.dataset.name} (${form.dataset.email})`
-        + (sessions ? `, with their ${sessions} booking${sessions === 1 ? '' : 's'} and any session requests.` : ' and any session requests.')
+        + (sessions ? `, with their ${sessions} booking${sessions === 1 ? '' : 's'} and any coach requests.` : ' and any coach requests.')
         + ' This can’t be undone.';
       const ok = window.CoachNowDialog?.confirm
         ? await window.CoachNowDialog.confirm({ title: 'Remove this account?', message, confirmLabel: 'Remove account', cancelLabel: 'Keep it' })

@@ -309,13 +309,13 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
     {
         $nonmember = $this->family('Nora Nonmember');
 
-        $this->actingAs($nonmember)->get('/request-session')->assertOk()->assertDontSee('part of the Family Membership');
+        $this->actingAs($nonmember)->get('/request-a-coach')->assertOk()->assertDontSee('part of the Family Membership');
         $request = $this->postRequest($nonmember);
         $this->assertSame('open', $request->status);
 
         $this->actingAs($nonmember)->get('/player-dashboard')->assertOk()
             ->assertSee('Book Open Group Sessions near you')
-            ->assertSee('Booking a coach and requesting a session are free for everyone.');
+            ->assertSee('Booking a coach, requesting a coach and joining requested sessions are free for everyone.');
     }
 
     // —— 4. New requests reach the right coaches ——
@@ -340,7 +340,7 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
 
         $mail = Mail::sent(SessionRequestForCoachMail::class, fn ($m) => $m->hasTo('lee@example.test'))->first();
         $html = $mail->render();
-        $this->assertSame('New Soccer session request: Tue, Dec 15 · 4:00 PM', $mail->envelope()->subject);
+        $this->assertSame('New Soccer coach request: Tue, Dec 15 · 4:00 PM', $mail->envelope()->subject);
         $this->assertStringContainsString('Small Group Training', $html);
         $this->assertStringContainsString('Tue, Dec 15 · 4:00 PM', $html);
         $this->assertStringContainsString('Crown Valley · Temecula', $html);
@@ -369,7 +369,7 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
 
         $this->postRequest($parent, ['requested_coach_ids' => [$other->id]]);
         Mail::assertSent(SessionRequestForCoachMail::class, 1);
-        Mail::assertSent(SessionRequestForCoachMail::class, fn ($mail) => $mail->hasTo('sam@example.test') && str_contains($mail->render(), 'sent this session request to you'));
+        Mail::assertSent(SessionRequestForCoachMail::class, fn ($mail) => $mail->hasTo('sam@example.test') && str_contains($mail->render(), 'sent this request to you'));
 
         // A second request in the same test run must not resend the first one's alerts.
         $this->postRequest($parent, ['session_date' => '2026-12-16']);
@@ -386,7 +386,7 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
         $text = TextMessage::query()->where('user_id', $texted->user_id)->sole();
         $this->assertSame('coach_new_request', $text->kind);
         // Texts swap "·" for "-" so they stay plain text.
-        $this->assertStringContainsString('New Soccer session request - Small Group Training, Tue, Dec 15 - 4:00 PM at Crown Valley - Temecula', $text->body);
+        $this->assertStringContainsString('New Soccer coach request - Small Group Training, Tue, Dec 15 - 4:00 PM at Crown Valley - Temecula', $text->body);
         $this->assertStringContainsString('request='.$request->reference, $text->body);
         $this->assertSame(0, TextMessage::query()->where('user_id', $this->coach->user_id)->count(), 'Lee hasn’t turned texts on.');
     }

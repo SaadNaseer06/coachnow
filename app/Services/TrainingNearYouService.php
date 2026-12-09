@@ -35,6 +35,8 @@ class TrainingNearYouService
             ->whereDate('session_date', '>=', $from->toDateString())
             ->whereDate('session_date', '<=', $to->toDateString())
             ->whereHas('coach', fn ($q) => $q->where('status', 'active'))
+            // A group made from a family's request is listed as that request, never twice.
+            ->whereDoesntHave('bookings', fn ($q) => $q->whereNotNull('session_request_id'))
             ->orderBy('session_date')
             ->orderBy('session_time')
             ->get();
@@ -43,7 +45,37 @@ class TrainingNearYouService
     }
 
     /**
-     * Public marketplace session requests only (not coach-targeted).
+     * Everything families can join, for the Open Group Sessions list: coaches' open groups and
+     * families' requested group sessions together, nearest (or soonest) first.
+     *
+     * @param  array{lat:float,lng:float}|null  $origin
+     * @return list<array<string, mixed>>
+     */
+    public function openSessions(
+        ?array $origin,
+        int $radiusMiles = 5,
+        ?string $sport = null,
+        ?string $age = null,
+        int $limit = 60,
+    ): array {
+        $rows = collect($this->openGroupSessions($origin, $radiusMiles, $sport, $age, self::WINDOW_DAYS, $limit))
+            ->concat($this->openSessionRequests($origin, $radiusMiles, $sport, $age, self::WINDOW_DAYS, $limit));
+
+        if ($origin) {
+            $near = $rows->filter(fn (array $row) => $row['distance_miles'] !== null)
+                ->sortBy([['distance_miles', 'asc'], ['sort_key', 'asc']]);
+            $rows = $near->concat($rows->filter(fn (array $row) => $row['distance_miles'] === null)->sortBy('sort_key'));
+        } else {
+            $rows = $rows->sortBy('sort_key');
+        }
+
+        return $rows->take($limit)->values()->all();
+    }
+
+    /**
+     * Requested group sessions families can see and join: before a coach accepts, and after
+     * while the coach keeps it open. Group requests show even when sent to chosen coaches;
+     * a 1-on-1 request is never listed.
      *
      * @param  array{lat:float,lng:float}|null  $origin
      * @return list<array<string, mixed>>
@@ -60,10 +92,8 @@ class TrainingNearYouService
         $to = now()->addDays(max(1, $days))->endOfDay();
 
         $requests = SessionRequest::query()
-            ->with(['location', 'requester', 'players'])
+            ->with(['location', 'town', 'requester', 'players', 'hostCoach', 'invitedCoaches'])
             ->whereIn('status', ['open', 'hosted', 'awaiting_deposit', 'confirmed'])
-            ->whereNull('requested_coach_id')
-            ->whereDoesntHave('invitedCoaches')
             ->where(function ($q) use ($from, $to) {
                 $q->whereNull('session_date')
                     ->orWhere(function ($dated) use ($from, $to) {
@@ -76,9 +106,11 @@ class TrainingNearYouService
             ->limit(80)
             ->get();
 
-        // Hide requests that are full, past the 1-hour join cutoff, or whose
-        // "accept by" deadline passed without a coach.
-        $requests = $requests->reject(fn (SessionRequest $r) => $r->isJoinClosed()
+        // Hide 1-on-1s, and sessions that are full, closed by the coach, past the 1-hour join
+        // cutoff, or whose "accept by" deadline passed without a coach.
+        $requests = $requests->reject(fn (SessionRequest $r) => ! $r->isGroupRequest()
+            || $r->isClosedToJoins()
+            || $r->isJoinClosed()
             || $r->isUnhostedAndExpired()
             || $r->isFull());
 
@@ -256,28 +288,32 @@ class TrainingNearYouService
 
         $rows = $requests->map(function (SessionRequest $session) use ($origin) {
             $location = $session->location;
-            $distance = ($origin && $location)
-                ? $location->distanceMilesFrom($origin['lat'], $origin['lng'])
+            // A request for an area is placed at the town until the coach sets the field.
+            $place = $location ?? $session->town;
+            $distance = ($origin && $place)
+                ? $place->distanceMilesFrom($origin['lat'], $origin['lng'])
                 : null;
-            $players = $session->placesTaken();
-            $looking = $session->spotsLeft() ?? 0;
+            $players = $session->activePlayerCount();
+            $capacity = $session->capacity();
+            $looking = $capacity === null ? null : max(0, $capacity - $players);
+            $areaOnly = ! $location && $session->town_id;
 
             return [
                 'id' => $session->id,
                 'kind' => 'request',
+                'requested' => true,
                 'reference' => $session->reference,
-                'title' => $session->session_type ?: 'Open session request',
-                'coach_name' => null,
+                'title' => $session->session_type ?: 'Requested session',
+                'coach_name' => $session->hostCoach?->display_name,
                 'sport' => $session->sport ?: null,
                 'sports' => $session->sport ? [$session->sport] : [],
                 'age_range' => $session->age_range,
-                'location_name' => $location?->name ?? ($session->location_name ?: 'Park TBD'),
-                'location_area' => $location?->area ?? $session->location_city,
+                'location_name' => $location?->name
+                    ?? ($areaOnly ? ($session->town?->name ?? $session->location_city).' area' : ($session->location_name ?: 'Field TBD')),
+                'location_area' => $location?->area ?? ($areaOnly ? 'coach confirms the field' : $session->location_city),
                 'date' => $session->session_date?->toDateString(),
                 'date_label' => $session->session_date?->format('D, M j') ?? 'Flexible date',
-                'time_label' => $session->session_time
-                    ? Carbon::parse($session->session_time)->format('g:i A')
-                    : 'Time TBD',
+                'time_label' => $session->publicTimeLabel(),
                 'price' => null,
                 'price_label' => $session->priceLabel() ?: 'Budget flexible',
                 'price_is_set' => $session->price_per_player !== null,
@@ -286,7 +322,7 @@ class TrainingNearYouService
                 'spots_remaining' => $looking,
                 'full' => $session->isFull(),
                 'joinable' => false,
-                'capacity_label' => $players.' joined'.($looking > 0 ? ' · looking for '.$looking : ''),
+                'capacity_label' => $session->playersLabel(),
                 'distance_miles' => $distance,
                 'share_url' => null,
                 'book_url' => route('request-session'),
@@ -294,7 +330,8 @@ class TrainingNearYouService
                 'view_label' => auth()->user()?->isCoach()
                     ? ($session->status === 'open' ? 'View & accept' : 'View request')
                     : 'View & join',
-                'status_label' => $session->status === 'open' ? 'Waiting for a coach' : 'Coach confirmed',
+                'status_label' => $session->publicStatusLabel(),
+                'urgent' => $session->isUrgent(),
                 'sort_key' => ($session->session_date?->toDateString() ?? '9999').'|'.substr((string) ($session->session_time ?? '99:99'), 0, 5),
             ];
         });
@@ -356,14 +393,14 @@ class TrainingNearYouService
 
     /**
      * Coaches go to their request inbox (to accept); everyone else to the public
-     * request page to join. Coach-targeted requests never reach here.
+     * request page to join.
      */
     private function requestViewUrl(SessionRequest $session): string
     {
         $user = auth()->user();
 
         if ($user?->isCoach()) {
-            return route('coach.dashboard', ['requests' => 'open']);
+            return route('coach.dashboard', ['requests' => 'open', 'request' => $session->reference]);
         }
 
         return route('open-session-request', $session->reference);

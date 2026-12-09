@@ -32,6 +32,11 @@ Route::get('/faq', [PageController::class, 'faq'])->name('faq');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [PageController::class, 'submitContact'])->name('contact.submit');
 Route::get('/coach-profile', fn () => redirect()->route('find-a-coach'));
+// "Request a Session" became "Request a Coach"; links in older emails keep working.
+Route::get('/request-session', fn (\Illuminate\Http\Request $request) => redirect(
+    '/request-a-coach'.($request->getQueryString() ? '?'.$request->getQueryString() : ''),
+    301
+));
 Route::get('/coaches/{coach}', [PageController::class, 'coachProfile'])->name('coach-profile');
 Route::get('/requests/{reference}', [PageController::class, 'openSessionRequest'])->name('open-session-request');
 Route::get('/s/{token}',[PageController::class, 'sharedGroupSession'])->name('group-session.share');
@@ -47,6 +52,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:athlete')->group(function () {
         Route::get('/player-dashboard', [PageController::class, 'playerDashboard'])->name('player-dashboard');
+        Route::post('/account/request-alerts', [\App\Http\Controllers\RequestAlertController::class, 'update'])->middleware('throttle:10,1')->name('request-alerts.update');
         Route::get('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'show'])->name('account.photo.show');
         Route::post('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'update'])->middleware('throttle:10,1')->name('account.photo.update');
         Route::delete('/account/photo', [\App\Http\Controllers\AccountPhotoController::class, 'destroy'])->name('account.photo.destroy');
@@ -54,7 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/membership/return', [\App\Http\Controllers\SubscriptionController::class, 'returnFromCheckout'])->name('subscription.return');
         Route::post('/membership', [\App\Http\Controllers\SubscriptionController::class, 'update'])->name('subscription.update');
         Route::get('/book/{coach}', [PageController::class, 'bookCoach'])->name('book-coach');
-        Route::get('/request-session', [PageController::class, 'requestSession'])->name('request-session');
+        Route::get('/request-a-coach', [PageController::class, 'requestSession'])->name('request-session');
         Route::post('/api/session-requests', [SessionRequestController::class, 'store'])->name('session-requests.store');
         Route::post('/api/session-requests/{reference}/join', [SessionRequestController::class, 'join'])->name('session-requests.join');
         Route::post('/api/session-requests/{reference}/cancel', [SessionRequestController::class, 'cancel'])->name('session-requests.cancel');

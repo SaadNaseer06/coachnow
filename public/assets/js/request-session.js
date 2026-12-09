@@ -27,13 +27,12 @@
   const coachFromQuery = params.get('coach') || '';
 
   const state = {
-    location: '',
     sport: '',
     date: '',
     preferredTime: '',
-    locationId: '',
-    locationName: '',
-    locationCity: '',
+    // The family picks an area (town); the coach who accepts sets the exact field.
+    townId: '',
+    townName: '',
     selectedDate: null,
     selectedTime: '',
     ageRange: '',
@@ -43,9 +42,7 @@
     coachMode: document.getElementById('reqCoachMode')?.value || (coachFromPage ? 'locked' : 'any'),
     requestedCoachId: String(coachFromPage || coachFromQuery || ''),
     requestedCoachIds: coachFromPage ? [Number(coachFromPage)] : [],
-    preferredLocationId: document.getElementById('reqStage')?.dataset.preferredLocation || '',
-    sortByNearest: false,
-    origin: null,
+    preferredTownIds: (document.getElementById('reqStage')?.dataset.preferredTowns || '').split(',').filter(Boolean),
     minPlayers: '',
     maxPlayers: '',
     playerLevel: '',
@@ -70,19 +67,11 @@
     steps: document.querySelectorAll('.req-step'),
     form1: document.getElementById('reqFormStep1'),
     form4: document.getElementById('reqFormStep4'),
-    locationInput: document.getElementById('reqLocation'),
-    useLocationBtn: document.getElementById('reqUseLocation'),
-    useCoachParkBtn: document.getElementById('reqUseCoachPark'),
-    locationRefine: document.getElementById('reqLocationRefine'),
-    showAllLocationsBtn: document.getElementById('reqShowAllLocations'),
-    locationEmpty: document.getElementById('reqLocationEmpty'),
-    locationEmptyClear: document.getElementById('reqLocationEmptyClear'),
-    locationCount: document.getElementById('reqLocationCount'),
-    locationStepLead: document.getElementById('reqLocationStepLead'),
-    locationList: document.getElementById('reqLocations'),
     dateInput: document.getElementById('reqDate'),
-    locationCards: document.querySelectorAll('.req-loc-card'),
-    locationLabel: document.getElementById('reqSelectedLocationLabel'),
+    areaList: document.getElementById('reqAreas'),
+    areaCards: document.querySelectorAll('.req-area-card'),
+    areaLabel: document.getElementById('reqSelectedAreaLabel'),
+    windowLabel: document.getElementById('reqWindowLabel'),
     dateStrip: document.getElementById('reqDateStrip'),
     morningSlots: document.getElementById('reqMorningSlots'),
     afternoonSlots: document.getElementById('reqAfternoonSlots'),
@@ -181,142 +170,26 @@
     return Promise.resolve(true);
   }
 
-  function haversineMiles(lat1, lng1, lat2, lng2) {
-    const toRad = (deg) => (deg * Math.PI) / 180;
-    const earth = 3958.7613;
-    const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-    return Math.round(earth * 2 * Math.asin(Math.min(1, Math.sqrt(a))) * 10) / 10;
-  }
+  const WINDOW_LABELS = {
+    Anytime: 'Anytime (8 AM – 10 PM)',
+    Morning: 'Morning (8 AM – 12 PM)',
+    Afternoon: 'Afternoon (12 PM – 7 PM)',
+    Evening: 'Evening (7 PM – 10 PM)',
+  };
 
-  function parkMatchesQuery(card, query) {
-    const q = String(query || '').trim().toLowerCase();
-    if (!q || q === 'near me' || q === 'current location') return true;
-    const name = (card.dataset.locationName || '').toLowerCase();
-    const city = (card.dataset.locationCity || '').toLowerCase();
-    const id = card.dataset.locationId || '';
-    return `${name} ${city} ${id}`.includes(q);
-  }
-
-  function refreshLiveDistances() {
-    const origin = state.origin;
-    const cards = [...els.locationCards];
-    cards.forEach((card) => {
-      const lat = Number(card.dataset.lat);
-      const lng = Number(card.dataset.lng);
-      const label = card.querySelector('[data-distance-label]');
-      if (origin && Number.isFinite(lat) && Number.isFinite(lng)) {
-        const miles = haversineMiles(origin.lat, origin.lng, lat, lng);
-        card.dataset.liveDistance = String(miles);
-        if (label) label.textContent = `${miles} mi`;
-      } else {
-        delete card.dataset.liveDistance;
-        if (label) {
-          const fallback = card.dataset.distance;
-          label.textContent = fallback !== '' && fallback != null
-            ? `${Number(fallback).toFixed(1)} mi`
-            : '—';
-        }
-      }
-    });
-  }
-
-  function cardDistance(card) {
-    if (card.dataset.liveDistance != null && card.dataset.liveDistance !== '') {
-      return Number(card.dataset.liveDistance);
-    }
-    if (card.dataset.distance !== '' && card.dataset.distance != null) {
-      return Number(card.dataset.distance);
-    }
-    return Number.POSITIVE_INFINITY;
-  }
-
-  function filterLocations(query, { sortNearest = false } = {}) {
-    const q = String(query || '').trim().toLowerCase();
-    const preferred = state.preferredLocationId;
-    const cards = [...els.locationCards];
-    let visible = 0;
-    const useNearest = Boolean(sortNearest || state.sortByNearest || state.origin);
-
-    refreshLiveDistances();
-
-    cards.forEach((card) => {
-      const id = card.dataset.locationId || '';
-      const isPreferred = preferred && id === preferred;
-      const matches = parkMatchesQuery(card, q);
-      card.hidden = !matches;
-      card.classList.toggle('is-recommended', Boolean(isPreferred && matches));
-      const badge = card.querySelector('.req-loc-card__badge');
-      if (badge) badge.hidden = !(isPreferred && matches);
-      if (matches) visible += 1;
-    });
-
-    if (els.locationList) {
-      const sorted = cards.slice().sort((a, b) => {
-        const aPref = preferred && a.dataset.locationId === preferred ? 0 : 1;
-        const bPref = preferred && b.dataset.locationId === preferred ? 0 : 1;
-        if (aPref !== bPref) return aPref - bPref;
-        if (useNearest) return cardDistance(a) - cardDistance(b);
-        return 0;
+  // The family's own area first (or the chosen coach's), then the rest in the admin's order.
+  function orderAreas() {
+    if (!els.areaList) return;
+    const preferred = state.preferredTownIds;
+    const cards = [...els.areaCards];
+    cards
+      .map((card, i) => ({ card, i, rank: preferred.includes(card.dataset.townId) ? preferred.indexOf(card.dataset.townId) : 99 }))
+      .sort((a, b) => a.rank - b.rank || a.i - b.i)
+      .forEach(({ card, rank }) => {
+        const badge = card.querySelector('.req-area-card__badge');
+        if (badge) badge.hidden = rank !== 0;
+        els.areaList.appendChild(card);
       });
-      sorted.forEach((card) => els.locationList.appendChild(card));
-    }
-
-    if (els.locationCount) {
-      els.locationCount.hidden = false;
-      els.locationCount.textContent = visible === 1
-        ? '1 park shown'
-        : `${visible} parks shown`;
-    }
-
-    if (els.locationEmpty) {
-      els.locationEmpty.hidden = visible !== 0;
-    }
-
-    // No substring match — show all parks sorted nearest (don't echo junk queries)
-    if (visible === 0 && q) {
-      cards.forEach((card) => {
-        card.hidden = false;
-        visible += 1;
-      });
-      if (els.locationEmpty) els.locationEmpty.hidden = true;
-      if (els.locationCount) {
-        els.locationCount.textContent = `${visible} parks shown — sorted by nearest`;
-      }
-      if (els.locationStepLead) {
-        els.locationStepLead.textContent = state.origin
-          ? 'No exact park name match — showing nearest parks to your search.'
-          : 'No exact park name match — showing all parks so you can pick one.';
-      }
-      if (els.locationList) {
-        cards
-          .slice()
-          .sort((a, b) => cardDistance(a) - cardDistance(b))
-          .forEach((card) => els.locationList.appendChild(card));
-      }
-      return visible;
-    }
-
-    if (els.locationStepLead) {
-      if (q && visible > 0) {
-        els.locationStepLead.textContent = `Showing parks matching “${query.trim()}”. Pick one to continue.`;
-      } else if (useNearest) {
-        els.locationStepLead.textContent = 'Parks sorted by nearest distance. Pick one to continue.';
-      } else if (preferred) {
-        els.locationStepLead.textContent = 'Recommended park is marked — or pick another location.';
-      } else {
-        els.locationStepLead.textContent = 'Pick a park to continue.';
-      }
-    }
-
-    return visible;
-  }
-
-  function syncLocationRefine(value) {
-    if (els.locationRefine) els.locationRefine.value = value || '';
   }
 
   function goToStep(step) {
@@ -454,10 +327,11 @@
     const dateStr = state.selectedDate ? formatDisplayDate(state.selectedDate) : '—';
     els.summary.innerHTML = `
       <dl>
-        <div><dt>Location</dt><dd>${escapeHtml(state.locationName || state.location || '—')}</dd></div>
+        <div><dt>Area</dt><dd>${escapeHtml(state.townName || '—')}</dd></div>
         <div><dt>Sport</dt><dd>${escapeHtml(state.sport)}</dd></div>
         <div><dt>Date</dt><dd>${escapeHtml(dateStr)}</dd></div>
-        <div><dt>Time</dt><dd>${escapeHtml(state.selectedTime || '—')}</dd></div>
+        <div><dt>Time window</dt><dd>${escapeHtml(WINDOW_LABELS[state.preferredTime] || '—')}</dd></div>
+        <div><dt>Preferred start</dt><dd>${escapeHtml(state.selectedTime || '—')}</dd></div>
       </dl>
     `;
   }
@@ -536,7 +410,7 @@
         rate: Number(first.dataset.coachRate || 0),
         ages: first.dataset.coachAges || '',
         specialty: first.dataset.coachSpecialty || '',
-        parkId: first.dataset.parkId || '',
+        townIds: (first.dataset.townIds || '').split(',').filter(Boolean),
       };
     }
     if (el.tagName === 'SELECT') {
@@ -545,14 +419,14 @@
         rate: Number(opt?.dataset.coachRate || 0),
         ages: opt?.dataset.coachAges || '',
         specialty: opt?.dataset.coachSpecialty || '',
-        parkId: opt?.dataset.parkId || '',
+        townIds: (opt?.dataset.townIds || '').split(',').filter(Boolean),
       };
     }
     return {
       rate: Number(el.dataset.coachRate || 0),
       ages: el.dataset.coachAges || '',
       specialty: el.dataset.coachSpecialty || '',
-      parkId: document.getElementById('reqStage')?.dataset.preferredLocation || '',
+      townIds: (el.dataset.townIds || '').split(',').filter(Boolean),
     };
   }
 
@@ -617,9 +491,7 @@
     const date = query.get('date') || draft.date || '';
     const sport = query.get('sport') || draft.sport || draft.sportSlug || '';
     const session = query.get('session') || draft.session || '';
-    const location = query.get('location') || draft.location || '';
-    const lat = Number(query.get('lat') || draft.lat);
-    const lng = Number(query.get('lng') || draft.lng);
+    const location = String(query.get('location') || draft.location || '').trim().toLowerCase();
 
     if (date && els.dateInput) {
       els.dateInput.value = date;
@@ -636,27 +508,12 @@
       matchSelectValue(sportEl, sport) || matchSelectValue(sportEl, String(sport).replace(/-/g, ' '));
     }
 
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      state.origin = { lat, lng };
-      state.sortByNearest = true;
-    }
-
-    const normalizedLocation = String(location || '').trim();
-    const isNearMe = /^(near me|current location)$/i.test(normalizedLocation);
-    const matchesPark = normalizedLocation
-      && !isNearMe
-      && [...els.locationCards].some((card) => parkMatchesQuery(card, normalizedLocation));
-
-    // Only prefill the free-text field when it matches a known park/city —
-    // otherwise keep coords for nearest sort and leave the input clean.
-    if (matchesPark && els.locationInput && !els.locationInput.value.trim()) {
-      els.locationInput.value = normalizedLocation;
-      state.location = normalizedLocation;
-    } else if (isNearMe || (state.origin && normalizedLocation)) {
-      state.location = '';
-      if (els.locationInput && /^(near me|current location)$/i.test(els.locationInput.value.trim())) {
-        els.locationInput.value = '';
-      }
+    // "Temecula" or "Temecula, CA" from a search puts that area first.
+    const town = location
+      ? [...els.areaCards].find((card) => location.startsWith((card.dataset.townName || '').toLowerCase()))
+      : null;
+    if (town && !state.preferredTownIds.includes(town.dataset.townId)) {
+      state.preferredTownIds.unshift(town.dataset.townId);
     }
 
     const typeEl = document.getElementById('reqSessionType');
@@ -681,9 +538,9 @@
     if (!els.liveSummary) return;
     const dateStr = state.selectedDate ? formatDisplayDate(state.selectedDate) : state.date;
     const extra = [];
-    extra.push(`<div><dt>Location</dt><dd>${escapeHtml(state.locationName)}</dd></div>`);
+    extra.push(`<div><dt>Area</dt><dd>${escapeHtml(state.townName)} · the coach confirms the field</dd></div>`);
     extra.push(`<div><dt>Date</dt><dd>${escapeHtml(dateStr)}</dd></div>`);
-    extra.push(`<div><dt>Time</dt><dd>${escapeHtml(state.selectedTime)}</dd></div>`);
+    extra.push(`<div><dt>Time</dt><dd>${escapeHtml(WINDOW_LABELS[state.preferredTime] || '')}, preferred start ${escapeHtml(state.selectedTime)}</dd></div>`);
     extra.push(`<div><dt>Session</dt><dd>${escapeHtml(state.sessionType)}</dd></div>`);
     extra.push(`<div><dt>Age groups</dt><dd>${escapeHtml(state.ageRange || 'Any age')}</dd></div>`);
     extra.push(`<div><dt>Budget / player</dt><dd>${escapeHtml(state.priceRange || 'No preference')}</dd></div>`);
@@ -850,7 +707,6 @@
         return;
       }
 
-      state.location = els.locationInput?.value.trim() || '';
       state.sport = document.getElementById('reqSport')?.value || '';
       state.date = els.dateInput?.value || '';
       state.preferredTime = document.getElementById('reqPreferredTime')?.value || '';
@@ -865,89 +721,27 @@
         notify('Select at least one coach, or switch to Any Available Coach.', 'Choose coaches');
         return;
       }
-      const coachMeta = selectedCoachMeta();
-      if (coachMeta.parkId) state.preferredLocationId = coachMeta.parkId;
+      // A chosen coach's areas come first, after the family's own.
+      const coachTowns = selectedCoachMeta().townIds || [];
+      coachTowns.forEach((id) => {
+        if (!state.preferredTownIds.includes(id)) state.preferredTownIds.push(id);
+      });
 
       const base = state.date ? new Date(`${state.date}T12:00:00`) : new Date();
       buildDateStrip(base);
       filterTimeGroups();
-      const parkQuery = state.location;
-      const matchesPark = parkQuery
-        && ![...els.locationCards].every((card) => !parkMatchesQuery(card, parkQuery));
-      const refineValue = matchesPark ? parkQuery : '';
-      syncLocationRefine(refineValue);
-      filterLocations(refineValue, { sortNearest: state.sortByNearest || Boolean(state.origin) });
+      if (els.windowLabel) els.windowLabel.textContent = WINDOW_LABELS[state.preferredTime] || '';
+      orderAreas();
       goToStep(2);
     });
   }
 
-  if (els.useCoachParkBtn) {
-    els.useCoachParkBtn.addEventListener('click', () => {
-      const name = els.useCoachParkBtn.dataset.parkName || '';
-      if (els.locationInput) els.locationInput.value = name;
-      state.location = name;
-      state.sortByNearest = false;
-      els.locationInput?.focus();
-    });
-  }
-
-  if (els.useLocationBtn) {
-    els.useLocationBtn.addEventListener('click', () => {
-      if (!navigator.geolocation) {
-        notify('Location is unavailable in this browser. Enter a city or pick a park instead.', 'Location unavailable');
-        return;
-      }
-
-      els.useLocationBtn.disabled = true;
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          state.origin = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-          };
-          state.sortByNearest = true;
-          if (els.locationInput) els.locationInput.value = '';
-          state.location = '';
-          els.useLocationBtn.classList.add('is-active');
-          els.useLocationBtn.disabled = false;
-          window.CoachNowSearch?.write({
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            location: 'Near me',
-          });
-        },
-        () => {
-          els.useLocationBtn.disabled = false;
-          notify('Could not read your location. Enter a city or pick a park instead.', 'Location unavailable');
-        },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
-      );
-    });
-  }
-
-  els.locationRefine?.addEventListener('input', () => {
-    filterLocations(els.locationRefine.value, { sortNearest: state.sortByNearest });
-  });
-
-  const showAllParks = () => {
-    state.sortByNearest = false;
-    if (els.locationInput) els.locationInput.value = '';
-    syncLocationRefine('');
-    filterLocations('', { sortNearest: false });
-  };
-
-  els.showAllLocationsBtn?.addEventListener('click', showAllParks);
-  els.locationEmptyClear?.addEventListener('click', showAllParks);
-
-  els.locationCards.forEach((card) => {
+  els.areaCards.forEach((card) => {
     const select = () => {
-      state.locationId = card.dataset.locationId || '';
-      state.locationName = card.dataset.locationName || '';
-      state.locationCity = card.dataset.locationCity || '';
-      state.location = state.locationName;
-      if (els.locationInput) els.locationInput.value = state.locationName;
-      if (els.locationLabel) els.locationLabel.textContent = state.locationName;
-      els.locationCards.forEach((c) => c.classList.toggle('is-selected', c === card));
+      state.townId = card.dataset.townId || '';
+      state.townName = card.dataset.townName || '';
+      if (els.areaLabel) els.areaLabel.textContent = state.townName;
+      els.areaCards.forEach((c) => c.classList.toggle('is-selected', c === card));
       state.selectedTime = '';
       openHour = null;
       renderAllTimeSlots();
@@ -957,15 +751,6 @@
       goToStep(3);
     };
     card.addEventListener('click', select);
-    card.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      select();
-    });
-    card.querySelector('.req-loc-card__cta')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      select();
-    });
   });
 
   if (els.toDetailsBtn) {
@@ -1107,11 +892,11 @@
       const payload = await apiFetch('/api/session-requests', {
         method: 'POST',
         body: JSON.stringify({
-          location_id: state.locationId || null,
-          location_name: state.locationName || state.location,
-          location_city: state.locationCity || '',
+          town_id: state.townId ? Number(state.townId) : null,
+          location_name: state.townName,
           session_date: sessionDateIso(),
           session_time: state.selectedTime || null,
+          time_window: state.preferredTime || null,
           session_type: state.sessionType,
           sport: state.sport || '',
           age_range: state.ageRange || null,
@@ -1166,7 +951,7 @@
     } catch (error) {
       window.CoachNowBusy?.clearBusy(els.submitBtn);
       const overlap = /overlap|already have|not free|only available coach/i.test(error.message || '');
-      await notify(error.message || 'Could not publish session request.', overlap ? 'That time is taken' : 'Request failed');
+      await notify(error.message || 'Could not send your request.', overlap ? 'That time is taken' : 'Request failed');
     } finally {
       window.CoachNowBusy?.clearBusy(els.submitBtn);
     }

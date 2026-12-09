@@ -58,7 +58,7 @@
             type="button"
             id="coachSessionRequestsBell"
             class="coach-req-bell"
-            aria-label="Open session requests"
+            aria-label="Open coach requests"
             aria-expanded="false"
             aria-controls="coachSessionRequestsModal"
           >

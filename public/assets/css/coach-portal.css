@@ -2570,3 +2570,80 @@ body.coach-req-modal-open {
     width: min(100%, 260px);
   }
 }
+
+/* Accept dialog: field picker, typed-in venue and start time. */
+.coach-adjust-field select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #e4e4e7;
+  background: #fff;
+  font-size: 14px;
+  color: #18181b;
+  outline: none;
+}
+
+.coach-adjust-field select:focus {
+  border-color: #da020c;
+  box-shadow: 0 0 0 3px rgba(218, 2, 12, 0.1);
+}
+
+.coach-accept-other {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.coach-accept-other[hidden] {
+  display: none;
+}
+
+.coach-adjust-field .coach-accept-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #18181b;
+  cursor: pointer;
+}
+
+.coach-adjust-field .coach-accept-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #da020c;
+}
+
+.coach-req-card__window {
+  display: block;
+  font-size: 11px;
+  color: #71717a;
+}
+
+.coach-req-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin: 0 4px 6px 0;
+}
+
+.coach-req-tag--requested {
+  background: #da020c;
+  color: #fff;
+}
+
+.coach-req-tag--status {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.coach-req-tag--urgent {
+  background: #fef3c7;
+  color: #92400e;
+}

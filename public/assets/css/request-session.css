@@ -1787,3 +1787,77 @@ body.req-pay-modal-open {
 .req-time-quarter {
   min-height: 38px;
 }
+
+/* Choose Your Preferred Area: one card per town. The coach sets the exact field later. */
+.req-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.85rem;
+}
+
+.req-area-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-height: 118px;
+  padding: 1rem 1.05rem;
+  border-radius: 16px;
+  background: #1B1E22;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.req-area-card:hover,
+.req-area-card:focus-visible,
+.req-area-card.is-selected {
+  border-color: rgba(218, 2, 12, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+  outline: none;
+}
+
+.req-area-card__badge {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #da020c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.req-area-card__badge[hidden] {
+  display: none !important;
+}
+
+.req-area-card__name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.req-area-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12px;
+  color: #d4d4d8;
+}
+
+.req-area-card__cta {
+  margin-top: auto;
+  color: #ff4d55;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.req-dot--none {
+  background: #71717a;
+}

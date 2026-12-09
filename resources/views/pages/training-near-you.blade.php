@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Training Near You | CoachNow')
-@section('meta_description', 'Discover open group sessions and public session requests near you — filter by distance, sport, and age.')
+@section('meta_description', 'Discover open group sessions and requested sessions near you — filter by distance, sport, and age.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}?v={{ @filemtime(public_path('assets/css/find-a-coach.css')) ?: time() }}">
@@ -36,7 +36,7 @@
       </h1>
 
       <p class="text-[12px] sm:text-[12.5px] md:text-[13px] lg:text-[14px] xl:text-[15px] text-zinc-200/90 max-w-[650px] xl:max-w-[720px] tracking-[0.002em] leading-[1.55] mb-[36px] xl:mb-[40px] font-light">
-        Browse open group sessions coaches have shared publicly, plus open session requests from other families. Filter by distance, sport, and age — Book Now when a spot fits.
+        Browse open group sessions coaches have shared publicly, plus group sessions other families requested. Filter by distance, sport, and age, then book or join when a spot fits.
       </p>
 
       <form id="tnyFilters" method="GET" action="{{ route('training-near-you') }}" class="w-full max-w-[1100px]">
@@ -148,55 +148,96 @@
   <section class="pt-10 pb-12 lg:pt-12 lg:pb-14 bg-[#0C0D0E] text-white">
     <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16">
 
-      <div class="mb-8 lg:mb-10">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-[1.5rem] sm:text-[1.75rem] lg:text-[1.95rem] font-medium tracking-[-0.02em] text-white leading-tight">Open Group Sessions</h2>
-            <p class="mt-1.5 text-[13px] text-zinc-400 font-light">Coaches opened these leftover spots to the public</p>
+            <p class="mt-1.5 text-[13px] text-zinc-400 font-light">Spots coaches opened to the public, and group sessions families requested that anyone can join</p>
           </div>
-          <p class="text-[12px] text-zinc-500 shrink-0">{{ count($openGroups) }} listed</p>
+          <p class="text-[12px] text-zinc-500 shrink-0">{{ count($openSessions) }} listed</p>
         </div>
 
-        @if (count($openGroups))
+        <div class="tny-legend" aria-label="Colour key">
+          <span><i class="tny-legend__dot tny-legend__dot--group" aria-hidden="true"></i>Open group: a coach's session, book a spot</span>
+          <span><i class="tny-legend__dot tny-legend__dot--requested" aria-hidden="true"></i>Requested session: a family asked for it, join for free</span>
+        </div>
+
+        @if (count($openSessions))
           <div class="tny-grid">
-            @foreach ($openGroups as $item)
-              <article class="tny-card is-group">
-                <div class="tny-card__top">
-                  <div>
-                    <span class="tny-badge tny-badge--group">Open group</span>
-                    @if (!empty($item['full']))
-                      <span class="tny-badge tny-badge--full">Full</span>
+            @foreach ($openSessions as $item)
+              @if (($item['kind'] ?? 'group') === 'request')
+                <article class="tny-card is-requested">
+                  <div class="tny-card__top">
+                    <div>
+                      <span class="tny-badge tny-badge--requested">Requested session</span>
+                      @if (!empty($item['status_label']))
+                        <span class="tny-badge tny-badge--status">{{ $item['status_label'] }}</span>
+                      @endif
+                      @if (!empty($item['urgent']))
+                        <span class="tny-badge tny-badge--urgent">Urgent request</span>
+                      @endif
+                      <h3>{{ $item['title'] }}</h3>
+                    </div>
+                    @if ($item['distance_miles'] !== null)
+                      <span class="tny-card__dist">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
                     @endif
-                    <h3>{{ $item['title'] }}</h3>
                   </div>
-                  @if ($item['distance_miles'] !== null)
-                    <span class="tny-card__dist">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
-                  @endif
-                </div>
-                <div class="tny-card__meta">
-                  <span><strong>Coach:</strong> {{ $item['coach_name'] }}</span>
-                  @if (!empty($item['sport']))
-                    <span><strong>Sport:</strong> {{ $item['sport'] }}</span>
-                  @endif
-                  <span><strong>When:</strong> {{ $item['date_label'] }} · {{ $item['time_label'] }}</span>
-                  <span><strong>Where:</strong> {{ $item['location_name'] }}{{ !empty($item['location_area']) ? ' · '.$item['location_area'] : '' }}</span>
-                  @if (!empty($item['age_range']))
-                    <span><strong>Ages:</strong> {{ $item['age_range'] }}</span>
-                  @endif
-                  <span><strong>Price:</strong> {{ $item['price_label'] }}</span>
-                  <span><strong>Spots:</strong> {{ $item['capacity_label'] }}{{ isset($item['spots_remaining']) && $item['spots_remaining'] !== null ? ' · '.$item['spots_remaining'].' left' : '' }}</span>
-                </div>
-                <div class="tny-card__actions">
-                  @if (!empty($item['joinable']) && !empty($item['book_url']))
-                    <a class="tny-btn tny-btn--primary" href="{{ auth()->check() ? $item['book_url'] : route('login').'?redirect='.urlencode($item['book_url']) }}" @if($memberPrompt) data-member-only @endif>Book Now</a>
-                  @elseif (!empty($item['share_url']))
-                    <a class="tny-btn tny-btn--primary" href="{{ $item['share_url'] }}">View session</a>
-                  @endif
-                  @if (!empty($item['coach_token']))
-                    <a class="tny-btn tny-btn--ghost" href="{{ route('coach-profile', $item['coach_token']) }}">Coach profile</a>
-                  @endif
-                </div>
-              </article>
+                  <div class="tny-card__meta">
+                    <span><strong>Coach:</strong> {{ $item['coach_name'] ?: 'Not yet, coaches are being asked' }}</span>
+                    @if (!empty($item['sport']))
+                      <span><strong>Sport:</strong> {{ $item['sport'] }}</span>
+                    @endif
+                    <span><strong>When:</strong> {{ $item['date_label'] }} · {{ $item['time_label'] }}</span>
+                    <span><strong>Where:</strong> {{ $item['location_name'] }}{{ !empty($item['location_area']) ? ' · '.$item['location_area'] : '' }}</span>
+                    @if (!empty($item['age_range']))
+                      <span><strong>Ages:</strong> {{ $item['age_range'] }}</span>
+                    @endif
+                    <span><strong>{{ ! empty($item['price_is_set']) ? 'Price' : 'Budget' }}:</strong> {{ $item['price_label'] }}</span>
+                    <span><strong>Players:</strong> {{ $item['capacity_label'] }}</span>
+                  </div>
+                  <div class="tny-card__actions">
+                    <a class="tny-btn tny-btn--primary" href="{{ $item['view_url'] ?? route('request-session') }}">{{ $item['view_label'] ?? 'View & join' }}</a>
+                  </div>
+                </article>
+              @else
+                <article class="tny-card is-group">
+                  <div class="tny-card__top">
+                    <div>
+                      <span class="tny-badge tny-badge--group">Open group</span>
+                      @if (!empty($item['full']))
+                        <span class="tny-badge tny-badge--full">Full</span>
+                      @endif
+                      <h3>{{ $item['title'] }}</h3>
+                    </div>
+                    @if ($item['distance_miles'] !== null)
+                      <span class="tny-card__dist">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
+                    @endif
+                  </div>
+                  <div class="tny-card__meta">
+                    <span><strong>Coach:</strong> {{ $item['coach_name'] }}</span>
+                    @if (!empty($item['sport']))
+                      <span><strong>Sport:</strong> {{ $item['sport'] }}</span>
+                    @endif
+                    <span><strong>When:</strong> {{ $item['date_label'] }} · {{ $item['time_label'] }}</span>
+                    <span><strong>Where:</strong> {{ $item['location_name'] }}{{ !empty($item['location_area']) ? ' · '.$item['location_area'] : '' }}</span>
+                    @if (!empty($item['age_range']))
+                      <span><strong>Ages:</strong> {{ $item['age_range'] }}</span>
+                    @endif
+                    <span><strong>Price:</strong> {{ $item['price_label'] }}</span>
+                    <span><strong>Spots:</strong> {{ $item['capacity_label'] }}{{ isset($item['spots_remaining']) && $item['spots_remaining'] !== null ? ' · '.$item['spots_remaining'].' left' : '' }}</span>
+                  </div>
+                  <div class="tny-card__actions">
+                    @if (!empty($item['joinable']) && !empty($item['book_url']))
+                      <a class="tny-btn tny-btn--primary" href="{{ auth()->check() ? $item['book_url'] : route('login').'?redirect='.urlencode($item['book_url']) }}" @if($memberPrompt) data-member-only @endif>Book Now</a>
+                    @elseif (!empty($item['share_url']))
+                      <a class="tny-btn tny-btn--primary" href="{{ $item['share_url'] }}">View session</a>
+                    @endif
+                    @if (!empty($item['coach_token']))
+                      <a class="tny-btn tny-btn--ghost" href="{{ route('coach-profile', $item['coach_token']) }}">Coach profile</a>
+                    @endif
+                  </div>
+                </article>
+              @endif
             @endforeach
           </div>
         @else
@@ -205,6 +246,9 @@
             @if ($searchOrigin) within {{ $radius }} miles @endif
             in the next 8 weeks.
             @if ($searchOrigin && $radius < 20) Try a wider radius. @endif
+            @if (! auth()->check() || auth()->user()->isAthlete())
+              <a href="{{ route('request-session') }}">Request a Coach</a> and other families can join you.
+            @endif
             @if ($searchOrigin)
               <button type="button" class="tny-reset-link tny-reset-link--block" data-tny-clear-location>
                 Clear location · show all areas
@@ -212,64 +256,11 @@
             @endif
           </div>
         @endif
-      </div>
 
-      <div>
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-[1.5rem] sm:text-[1.75rem] lg:text-[1.95rem] font-medium tracking-[-0.02em] text-white leading-tight">Open Session Requests</h2>
-            <p class="mt-1.5 text-[13px] text-zinc-400 font-light">Public marketplace requests — invites to specific coaches stay private</p>
-          </div>
-          <p class="text-[12px] text-zinc-500 shrink-0">{{ count($openRequests) }} listed</p>
-        </div>
-
-        @if (count($openRequests))
-          <div class="tny-grid">
-            @foreach ($openRequests as $item)
-              <article class="tny-card">
-                <div class="tny-card__top">
-                  <div>
-                    <span class="tny-badge tny-badge--request">Open request</span>
-                    @if (!empty($item['status_label']))
-                      <span class="tny-badge">{{ $item['status_label'] }}</span>
-                    @endif
-                    <h3>{{ $item['title'] }}</h3>
-                  </div>
-                  @if ($item['distance_miles'] !== null)
-                    <span class="tny-card__dist">{{ number_format((float) $item['distance_miles'], 1) }} mi</span>
-                  @endif
-                </div>
-                <div class="tny-card__meta">
-                  @if (!empty($item['sport']))
-                    <span><strong>Sport:</strong> {{ $item['sport'] }}</span>
-                  @endif
-                  <span><strong>When:</strong> {{ $item['date_label'] }} · {{ $item['time_label'] }}</span>
-                  <span><strong>Where:</strong> {{ $item['location_name'] }}{{ !empty($item['location_area']) ? ' · '.$item['location_area'] : '' }}</span>
-                  @if (!empty($item['age_range']))
-                    <span><strong>Ages:</strong> {{ $item['age_range'] }}</span>
-                  @endif
-                  <span><strong>{{ ! empty($item['price_is_set']) ? 'Price' : 'Budget' }}:</strong> {{ $item['price_label'] }}</span>
-                  <span><strong>Players:</strong> {{ $item['capacity_label'] }}</span>
-                </div>
-                <div class="tny-card__actions">
-                  <a class="tny-btn tny-btn--primary" href="{{ $item['view_url'] ?? route('request-session') }}">{{ $item['view_label'] ?? 'View request' }}</a>
-                  @if (! auth()->check() || (auth()->user() && auth()->user()->isAthlete()))
-                    <a class="tny-btn tny-btn--ghost" href="{{ route('request-session') }}">Request your own</a>
-                  @endif
-                </div>
-              </article>
-            @endforeach
-          </div>
-        @else
-          <div class="tny-empty">
-            No public session requests nearby right now.
-            <a href="{{ route('request-session') }}">Post a Request a Session</a> to get on the board.
-            @if ($searchOrigin)
-              <button type="button" class="tny-reset-link tny-reset-link--block" data-tny-clear-location>
-                Clear location · show all areas
-              </button>
-            @endif
-          </div>
+        @if (! auth()->check() || auth()->user()->isAthlete())
+          <p class="tny-cta">
+            Don’t see what you need? <a href="{{ route('request-session') }}">Request a Coach</a>. It’s free, and other families nearby can join your session.
+          </p>
         @endif
       </div>
 

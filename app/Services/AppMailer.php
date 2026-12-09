@@ -10,6 +10,7 @@ use App\Mail\CoachStatusChangedMail;
 use App\Mail\ContactMessageMail;
 use App\Mail\MembershipConfirmedMail;
 use App\Mail\PasswordResetMail;
+use App\Mail\RequestedSessionAlertMail;
 use App\Mail\SessionRequestAcceptedMail;
 use App\Mail\SessionRequestConfirmationMail;
 use App\Mail\SessionRequestForCoachMail;
@@ -113,6 +114,37 @@ class AppMailer
         }
 
         return $coaches->count();
+    }
+
+    /**
+     * Member benefit: members who chose this area hear about a new requested group session by
+     * email, and by text if they turned texts on. Not the family who asked, nor anyone already
+     * on it. Returns how many members were told.
+     */
+    public function notifyMembersOfNewRequest(SessionRequest $session): int
+    {
+        $town = $session->areaTown();
+        if (! $town) {
+            return 0;
+        }
+
+        $session->loadMissing('players');
+        $onIt = $session->players->pluck('user_id')->push($session->requester_id)->filter()->map(fn ($id) => (int) $id)->all();
+
+        $members = User::query()
+            ->where('role', 'athlete')
+            ->where('preferred_town_id', $town->id)
+            ->where('request_alerts', true)
+            ->whereNotIn('id', $onIt)
+            ->get()
+            ->filter(fn (User $user) => filled($user->email) && $user->getsRequestedSessionAlerts());
+
+        foreach ($members as $member) {
+            $this->deliver($member->email, new RequestedSessionAlertMail($session, $member, $town->name));
+            $this->quietly(fn () => $this->texts->newRequestedSession($session, $member));
+        }
+
+        return $members->count();
     }
 
     public function sendSessionRequestAccepted(SessionRequest $session): void

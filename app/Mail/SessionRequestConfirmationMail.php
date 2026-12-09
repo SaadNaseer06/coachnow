@@ -18,7 +18,7 @@ class SessionRequestConfirmationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Session request '.$this->session->reference.' submitted',
+            subject: 'Coach request '.$this->session->reference.' submitted',
         );
     }
 

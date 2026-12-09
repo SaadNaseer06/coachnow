@@ -1,8 +1,8 @@
 <x-mail::message>
-# New session request
+# New coach request
 
 @if ($sentToYou)
-A family sent this session request to you, {{ $coachName }}.
+A family sent this request to you, {{ $coachName }}.
 @else
 A family near you is looking for a coach{{ filled($session->sport) ? ' for '.$session->sport : '' }}.
 @endif
@@ -11,8 +11,13 @@ A family near you is looking for a coach{{ filled($session->sport) ? ' for '.$se
 @if (filled($session->sport))
 - Sport: {{ $session->sport }}
 @endif
+@if ($session->timeWindowLabel() !== '')
+- Date: {{ $session->session_date?->format('D, M j') }}
+- Time window: {{ $session->timeWindowLabel() }}, preferred start {{ $session->session_time ? \Illuminate\Support\Carbon::parse($session->session_time)->format('g:i A') : 'any time' }}
+@else
 - Date and time: {{ $session->whenLabel() ?: 'To be agreed' }}
-- Location: {{ $locationLabel }}
+@endif
+- {{ $session->location_id ? 'Location' : 'Area' }}: {{ $locationLabel }}
 @if (filled($session->age_range))
 - Ages: {{ $session->age_range }}
 @endif
@@ -31,7 +36,7 @@ A family near you is looking for a coach{{ filled($session->sport) ? ' for '.$se
 View and accept the request
 </x-mail::button>
 
-The first coach to accept hosts the session. The family’s contact details are shared once you accept.
+The first coach to accept hosts the session.@unless ($session->location_id) When you accept, you choose the field and confirm the start time.@endunless The family’s contact details are shared once you accept.
 
 @unless ($sentToYou)
 You’re getting this because you coach {{ filled($session->sport) ? $session->sport : 'this sport' }}{{ $townName ? ' in '.$townName : ' nearby' }} on CoachNow.

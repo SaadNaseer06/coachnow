@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\ContactMessage;
+use App\Models\Location;
 use App\Models\SessionRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
@@ -47,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
             SessionRequest::expireStale();
 
             $query = SessionRequest::query()
-                ->with(['players.user', 'requester', 'hostCoach.user', 'requestedCoach.user', 'invitedCoaches', 'location'])
+                ->with(['players.user', 'requester', 'hostCoach.user', 'requestedCoach.user', 'invitedCoaches', 'location', 'town'])
                 ->whereIn('status', ['open', 'hosted', 'awaiting_deposit', 'confirmed'])
                 ->orderByDesc('created_at');
 
@@ -70,6 +71,13 @@ class AppServiceProvider extends ServiceProvider
                 'sessionRequests' => $sessionRequests,
                 'coachPaymentNote' => $coach?->payment_instructions,
                 'coachNeedsPhone' => $coach !== null && ! $isAdmin && blank($user?->phone),
+                // Fields a coach can pick when accepting: their own venues and primary park first.
+                'coachAcceptLocations' => $coach && ! $isAdmin
+                    ? Location::query()->usableBy($coach)
+                        ->orderByRaw('CASE WHEN coach_id = ? THEN 0 WHEN id = ? THEN 1 ELSE 2 END', [$coach->id, (int) $coach->location_id])
+                        ->orderBy('name')
+                        ->get()
+                    : collect(),
                 'currentCoachId' => $coach?->id,
                 'currentCoachStatus' => $coach?->status,
                 'sessionRequestsIsAdmin' => $isAdmin,

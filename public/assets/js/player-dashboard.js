@@ -149,7 +149,7 @@
     const confirmed = window.CoachNowDialog?.confirm
       ? await window.CoachNowDialog.confirm({
           title: 'Cancel request?',
-          message: 'Cancel this session request? Coaches will no longer see it.',
+          message: 'Cancel this coach request? Coaches will no longer see it.',
           confirmLabel: 'Cancel request',
           cancelLabel: 'Keep request',
         })

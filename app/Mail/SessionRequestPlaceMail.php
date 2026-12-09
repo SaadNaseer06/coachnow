@@ -18,7 +18,7 @@ class SessionRequestPlaceMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->confirmed ? 'Your place is confirmed' : 'Update on your session request',
+            subject: $this->confirmed ? 'Your place is confirmed' : 'Update on your coach request',
         );
     }
 

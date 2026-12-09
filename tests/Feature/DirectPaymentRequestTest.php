@@ -150,7 +150,7 @@ class DirectPaymentRequestTest extends TestCase
         $nonmember = $this->member('Nora Nonmember');
         $nonmember->forceFill(['subscription_status' => null, 'subscription_ends_at' => null])->save();
 
-        $this->actingAs($nonmember)->get('/request-session')->assertOk()->assertDontSee('is part of the Family Membership');
+        $this->actingAs($nonmember)->get('/request-a-coach')->assertOk()->assertDontSee('is part of the Family Membership');
         $own = $this->postRequest($nonmember);
         $this->assertSame($nonmember->id, $own->requester_id);
 

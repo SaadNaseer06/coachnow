@@ -117,7 +117,7 @@ class LeeTestingFixesTest extends TestCase
             ->assertSee('<div id="my-requests-body" class="player-collapse__body" hidden>', false)
             ->assertSee('aria-controls="my-groups-body"', false)
             ->assertSee('id="my-groups-body" class="player-collapse__body space-y-3" hidden', false)
-            ->assertSee('My session requests <span class="player-collapse__count">(2)</span>', false)
+            ->assertSee('My coach requests <span class="player-collapse__count">(2)</span>', false)
             // Upcoming bookings stay open.
             ->assertSee('My upcoming bookings');
     }

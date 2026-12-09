@@ -18,7 +18,7 @@ class SessionRequestAcceptedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'A coach accepted your session request',
+            subject: 'A coach accepted: '.$this->session->whenLabel(),
         );
     }
 
@@ -29,6 +29,8 @@ class SessionRequestAcceptedMail extends Mailable
             with: [
                 'session' => $this->session,
                 'coachName' => $this->session->hostCoach?->display_name ?? 'Your coach',
+                'where' => $this->session->location?->label() ?? SessionRequestForCoachMail::locationLabel($this->session),
+                'directionsUrl' => $this->session->location?->directionsUrl(),
                 'dashboardUrl' => route('player-dashboard', absolute: true),
             ],
         );

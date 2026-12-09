@@ -34,7 +34,7 @@
             <div class="player-notify__head">
               <div>
                 <p class="player-notify__title">Notifications</p>
-                <p class="player-notify__sub">Bookings and your session requests</p>
+                <p class="player-notify__sub">Bookings and your coach requests</p>
               </div>
               <button type="button" class="player-notify__mark" data-notify-mark>Mark all read</button>
             </div>
@@ -54,7 +54,7 @@
                   <span class="player-notify__dot"></span>
                   <span class="player-notify__body">
                     <strong>No upcoming sessions yet</strong>
-                    <span>Request a session or join an open group nearby</span>
+                    <span>Request a coach or join an open group nearby</span>
                     <em>Browse now</em>
                   </span>
                 </a>
@@ -228,14 +228,14 @@
                   {{ $nextBooking->session_type }} · {{ $nextBooking->whenLabel() }}
                   @if ($nextBooking->location) at {{ $nextBooking->location->name }} @endif
                 @else
-                  No upcoming bookings yet. Request a session to get on the field.
+                  No upcoming bookings yet. Request a coach to get on the field.
                 @endif
               </p>
             </div>
             <div class="player-feedback-card is-focus">
               <p class="text-[12px] font-bold text-amber-300 uppercase tracking-[0.06em] mb-2">Location</p>
               <p class="text-[13px] text-zinc-400 leading-[1.65] font-light">
-                {{ ($nextBooking ?? $latestPast)?->location?->name ?? 'Choose a park when you request a session' }}
+                {{ ($nextBooking ?? $latestPast)?->location?->name ?? 'Choose your area when you request a coach' }}
               </p>
             </div>
           </div>
@@ -350,14 +350,14 @@
           </div>
         </article>
 
-        {{-- My session requests --}}
+        {{-- My coach requests --}}
         <article id="my-requests" class="player-panel motion-item motion-soft-up" style="--motion-delay:60ms" data-player-requests>
           <div class="player-panel-head !mb-0 !pb-0 !border-0">
             {{-- Closed by default to keep the dashboard short; the arrow opens the list. --}}
             <button type="button" class="player-collapse" aria-expanded="false" aria-controls="my-requests-body" data-collapse>
               <span>
                 <span class="player-section-kicker">Your requests</span>
-                <span class="player-panel-title">My session requests <span class="player-collapse__count">({{ count($sessionRequests) }})</span></span>
+                <span class="player-panel-title">My coach requests <span class="player-collapse__count">({{ count($sessionRequests) }})</span></span>
               </span>
               <svg class="player-collapse__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -431,9 +431,9 @@
               </div>
             @empty
               <div class="player-req-empty" data-request-empty>
-                <p class="text-[14px] font-semibold text-white">No session requests yet</p>
-                <p class="text-[13px] text-zinc-400 mt-1">Request a private or group session — it will show up here with live status.</p>
-                <a href="{{ route('request-session') }}" class="player-req-cta mt-4 inline-flex">Request a session</a>
+                <p class="text-[14px] font-semibold text-white">No coach requests yet</p>
+                <p class="text-[13px] text-zinc-400 mt-1">Request a coach for a private or group session. It will show up here with live status.</p>
+                <a href="{{ route('request-session') }}" class="player-req-cta mt-4 inline-flex">Request a Coach</a>
               </div>
             @endforelse
           </div>
@@ -543,7 +543,7 @@
               <p class="text-[13px] text-zinc-400 mt-1.5 leading-[1.65]">
                 After you complete sessions and your coach shares a report, your development skills will appear here.
               </p>
-              <a href="{{ route('request-session') }}" class="player-req-cta mt-4 inline-flex">Request a session</a>
+              <a href="{{ route('request-session') }}" class="player-req-cta mt-4 inline-flex">Request a Coach</a>
             </div>
           @endif
         </article>
@@ -629,12 +629,12 @@
           @if ($ms['complimentary'])
             <h2 class="player-panel-title mb-2">Family Member</h2>
             <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-0" data-membership-complimentary>
-              Complimentary membership: Open Group Sessions, coach reports and text alerts are on, with nothing to pay.
+              Complimentary membership: Open Group Sessions, coach reports, text alerts and training alerts are on, with nothing to pay.
             </p>
           @elseif ($ms['active'])
             <h2 class="player-panel-title mb-2">Family Member</h2>
             <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">
-              Open Group Sessions, coach reports and text alerts are on.
+              Open Group Sessions, coach reports, text alerts and training alerts are on.
               @if ($ms['cancelling'])
                 Canceled: no more charges, and your access ends {{ $ms['ends_at'] ?? 'at the end of this period' }}.
               @elseif ($ms['ends_at'])
@@ -655,6 +655,7 @@
             <h2 class="player-panel-title mb-2">Family Membership · ${{ number_format($ms['price'], 0) }}/mo</h2>
             <ul class="player-membership-perks">
               <li>Book Open Group Sessions near you</li>
+              <li>Instant email &amp; text alerts when families request group sessions in your area</li>
               <li>Coach development reports &amp; skill progress</li>
               <li>Text alerts for bookings, reminders &amp; changes</li>
             </ul>
@@ -663,7 +664,7 @@
               @csrf
               <button type="submit" class="player-req-cta player-req-cta--block">Become a member</button>
             </form>
-            <p class="text-[12px] text-zinc-500 mt-2">Booking a coach and requesting a session are free for everyone.</p>
+            <p class="text-[12px] text-zinc-500 mt-2">Booking a coach, requesting a coach and joining requested sessions are free for everyone.</p>
           @endif
         </article>
 
@@ -688,7 +689,7 @@
               @endif
               <label class="player-text-consent">
                 <input type="checkbox" name="sms_opt_in" value="1" @checked(old('sms_opt_in', $user->sms_opt_in))>
-                <span id="textAlertsHelp">Text me about my CoachNow bookings. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out. Consent isn't required to book.</span>
+                <span id="textAlertsHelp">Text me about my CoachNow bookings and new requested sessions in my area. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out. Consent isn't required to book.</span>
               </label>
               @if ($textErrors->has('sms_opt_in'))
                 <p class="text-[12px] text-red-400" role="alert">{{ $textErrors->first('sms_opt_in') }}</p>
@@ -704,14 +705,56 @@
           @endif
         </article>
 
+        {{-- Training alerts: member benefit, new requested sessions in their area --}}
+        @php($alertErrors = $errors->getBag('requestAlerts'))
+        <article id="training-alerts" class="player-panel motion-item motion-soft-up">
+          <p class="player-section-kicker">Training alerts</p>
+          <h2 class="player-panel-title mb-2">Get notified first</h2>
+          <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-3">
+            Never miss a training opportunity.
+            @if ($membership['active'] ?? false)
+              We’ll email you{{ $user->wantsTexts() ? ' and text you' : '' }} the moment a family requests a group session in your area.
+            @else
+              Members get an instant email and text when a family requests a group session in their area. Anyone can still see and join requested sessions on Training Near You.
+            @endif
+          </p>
+          <form method="POST" action="{{ route('request-alerts.update') }}" class="space-y-3" data-request-alerts-form>
+            @csrf
+            <label class="block">
+              <span class="block text-[12px] font-semibold text-zinc-300 mb-1.5">Your area</span>
+              <select name="preferred_town_id" class="player-ai-input">
+                <option value="">Choose your area</option>
+                @foreach ($towns ?? [] as $alertTown)
+                  <option value="{{ $alertTown->id }}" @selected((int) old('preferred_town_id', $user->preferred_town_id) === (int) $alertTown->id)>{{ $alertTown->name }}</option>
+                @endforeach
+              </select>
+            </label>
+            @if ($alertErrors->has('preferred_town_id'))
+              <p class="text-[12px] text-red-400" role="alert">{{ $alertErrors->first('preferred_town_id') }}</p>
+            @endif
+            @if ($membership['active'] ?? false)
+              <label class="player-text-consent">
+                <input type="hidden" name="request_alerts" value="0">
+                <input type="checkbox" name="request_alerts" value="1" @checked(old('request_alerts', $user->request_alerts ?? true))>
+                <span>Email me{{ $user->wantsTexts() ? ' and text me' : '' }} about new requested group sessions in my area.@unless ($user->wantsTexts()) Turn on text alerts above to get these by text too.@endunless</span>
+              </label>
+              <button type="submit" class="player-req-cta player-req-cta--block">Save training alerts</button>
+            @else
+              <input type="hidden" name="request_alerts" value="{{ $user->request_alerts ? 1 : 0 }}">
+              <button type="submit" class="player-req-cta player-req-cta--block">Save my area</button>
+              <a href="#membership" class="block text-center text-[13px] font-semibold text-brand-red mt-1 hover:underline">Become a member to get alerts</a>
+            @endif
+          </form>
+        </article>
+
         {{-- Quick action --}}
         <article class="player-panel player-panel--accent motion-item motion-soft-up">
           <p class="player-section-kicker">Book next</p>
           <h2 class="player-panel-title mb-2">Need another session?</h2>
           <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-4">
-            Create a request or join an open group. Track everything under My session requests.
+            Request a coach or join an open group. Track everything under My coach requests.
           </p>
-          <a href="{{ route('request-session') }}" class="player-req-cta player-req-cta--block">Request a session</a>
+          <a href="{{ route('request-session') }}" class="player-req-cta player-req-cta--block">Request a Coach</a>
           @if ($openRequestCount > 0)
             <a href="#my-requests" class="block text-center text-[13px] font-semibold text-brand-red mt-3 hover:underline">
               View {{ $openRequestCount }} open request{{ $openRequestCount === 1 ? '' : 's' }}

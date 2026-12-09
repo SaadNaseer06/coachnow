@@ -88,7 +88,7 @@
           <div class="book-cal__grid" id="bookCalGrid" role="grid" aria-label="Available dates"></div>
           <p class="book-hint" id="bookCalStatus" aria-live="polite"></p>
         </div>
-        <p class="book-empty" id="bookNoDates" hidden>No open times this month. Try the next month, or <a href="{{ route('request-session', ['coach' => $coach->publicToken()]) }}">request a session</a>.</p>
+        <p class="book-empty" id="bookNoDates" hidden>No open times this month. Try the next month, or <a href="{{ route('request-session', ['coach' => $coach->publicToken()]) }}">request a coach</a>.</p>
 
         <div id="bookSlotSteps">
           <div class="book-legend" aria-label="Slot color guide">

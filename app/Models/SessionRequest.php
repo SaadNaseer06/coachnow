@@ -17,8 +17,10 @@ class SessionRequest extends Model
         'location_id',
         'location_name',
         'location_city',
+        'town_id',
         'session_date',
         'session_time',
+        'time_window',
         'session_type',
         'sport',
         'age_range',
@@ -38,6 +40,7 @@ class SessionRequest extends Model
         'requested_coach_id',
         'coach_note',
         'accepted_at',
+        'joins_closed_at',
     ];
 
     protected function casts(): array
@@ -46,6 +49,7 @@ class SessionRequest extends Model
             'session_date' => 'date',
             'know_by_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'joins_closed_at' => 'datetime',
             'deposit_amount' => 'decimal:2',
             'price_per_player' => 'decimal:2',
             'min_players' => 'integer',
@@ -62,6 +66,176 @@ class SessionRequest extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    /** The area (town) the family chose. Older requests named a park instead. */
+    public function town(): BelongsTo
+    {
+        return $this->belongsTo(Town::class);
+    }
+
+    /**
+     * Times of day a family can ask for: [first start, end]. The coach who accepts picks the exact
+     * start inside it. Matches the hours on the request form.
+     */
+    public const TIME_WINDOWS = [
+        'Anytime' => ['08:00', '22:00'],
+        'Morning' => ['08:00', '12:00'],
+        'Afternoon' => ['12:00', '19:00'],
+        'Evening' => ['19:00', '22:00'],
+    ];
+
+    /** "Afternoon (12 PM – 7 PM)", or '' for requests made before time windows. */
+    public function timeWindowLabel(): string
+    {
+        $window = self::TIME_WINDOWS[$this->time_window] ?? null;
+        if (! $window) {
+            return '';
+        }
+
+        $fmt = fn (string $t) => Carbon::createFromFormat('H:i', $t)->format(str_ends_with($t, ':00') ? 'g A' : 'g:i A');
+
+        return $this->time_window.' ('.$fmt($window[0]).' – '.$fmt($window[1]).')';
+    }
+
+    /**
+     * Start times a coach can confirm, every 15 minutes inside the family's window (8 AM – 10 PM
+     * for requests made before windows), as ['16:00' => '4:00 PM'].
+     *
+     * @return array<string, string>
+     */
+    public function startTimeOptions(): array
+    {
+        [$from, $to] = self::TIME_WINDOWS[$this->time_window] ?? self::TIME_WINDOWS['Anytime'];
+        $options = [];
+        $t = Carbon::createFromFormat('H:i', $from);
+        $end = Carbon::createFromFormat('H:i', $to);
+        while ($t->lt($end)) {
+            $options[$t->format('H:i')] = $t->format('g:i A');
+            $t->addMinutes(15);
+        }
+
+        // An older request's own time always stays choosable.
+        $own = $this->session_time ? substr((string) $this->session_time, 0, 5) : null;
+        if ($own && ! isset($options[$own])) {
+            $options[$own] = Carbon::createFromFormat('H:i', $own)->format('g:i A');
+            ksort($options);
+        }
+
+        return $options;
+    }
+
+    /** True when a start time ('16:15') is inside the family's window. */
+    public function timeFitsWindow(string $time): bool
+    {
+        return array_key_exists(substr($time, 0, 5), $this->startTimeOptions());
+    }
+
+    /** The family chose an area, so the accepting coach has to set the field. */
+    public function needsField(): bool
+    {
+        return $this->town_id !== null && $this->location_id === null;
+    }
+
+    /** A request for more than one player: other families can see it and join. */
+    public function isGroupRequest(): bool
+    {
+        $capacity = $this->capacity();
+
+        return $capacity === null || $capacity > 1 || (int) $this->min_players > 1;
+    }
+
+    /** Families on it now: the requester and everyone who joined, confirmed or not. */
+    public function activePlayerCount(): int
+    {
+        $this->loadMissing('players');
+
+        return $this->players->filter(fn (SessionRequestPlayer $p) => $p->isActive())->count();
+    }
+
+    /** Below the family's minimum number of players. */
+    public function needsMorePlayers(): bool
+    {
+        return $this->min_players !== null && $this->activePlayerCount() < (int) $this->min_players;
+    }
+
+    /** The hosting coach stopped new players joining (allowed once the minimum is reached). */
+    public function isClosedToJoins(): bool
+    {
+        return $this->joins_closed_at !== null;
+    }
+
+    /**
+     * Still looking for a coach or players and close to the session, or the family needs an
+     * answer soon: within 48 hours of the start, or within 24 hours of their "need to know by".
+     */
+    public function isUrgent(): bool
+    {
+        $stillNeeds = $this->status === 'open' || ($this->isAccepted() && $this->needsMorePlayers());
+        if (! $stillNeeds) {
+            return false;
+        }
+
+        $start = $this->startsAt();
+        if ($start && $start->isFuture() && $start->lte(now()->addHours(48))) {
+            return true;
+        }
+
+        return $this->status === 'open' && $this->know_by_at && $this->know_by_at->isFuture()
+            && $this->know_by_at->lte(now()->addHours(24));
+    }
+
+    /** "Coach Needed", "More Players Needed" or "Coach Confirmed", for the public lists. */
+    public function publicStatusLabel(): string
+    {
+        return match (true) {
+            $this->status === 'open' => 'Coach Needed',
+            $this->needsMorePlayers() => 'More Players Needed',
+            default => 'Coach Confirmed',
+        };
+    }
+
+    /** The window ("Afternoon (12 PM – 7 PM)") until a coach confirms a start time, then that time. */
+    public function publicTimeLabel(): string
+    {
+        if ($this->status === 'open' && $this->timeWindowLabel() !== '') {
+            return $this->timeWindowLabel();
+        }
+
+        return $this->session_time ? Carbon::parse($this->session_time)->format('g:i A') : 'Time TBD';
+    }
+
+    /** "3 joined · needs 1 more · 5 spots left", counting families who asked to join. */
+    public function playersLabel(): string
+    {
+        $active = $this->activePlayerCount();
+        $parts = [$active.' joined'];
+        if ($this->needsMorePlayers()) {
+            $parts[] = 'needs '.((int) $this->min_players - $active).' more';
+        }
+        $capacity = $this->capacity();
+        if ($capacity !== null && $capacity > $active) {
+            $parts[] = ($capacity - $active).' '.($capacity - $active === 1 ? 'spot' : 'spots').' left';
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /** Where families can see it: the field once a coach sets one, else the area. */
+    public function whereLabel(): string
+    {
+        if ($this->location) {
+            return $this->location->label();
+        }
+
+        $town = $this->town?->name ?? $this->location_city;
+        $name = trim((string) $this->location_name);
+
+        if ($this->town_id && ($name === '' || strcasecmp($name, (string) $town) === 0)) {
+            return $town.' area · coach confirms the field';
+        }
+
+        return $name !== '' ? $name.($this->location_city && stripos($name, (string) $this->location_city) === false ? ' · '.$this->location_city : '') : 'Location to be confirmed';
     }
 
     public function hostCoach(): BelongsTo
@@ -94,6 +268,10 @@ class SessionRequest extends Model
      */
     public function areaTown(): ?Town
     {
+        if ($this->town_id && $this->town) {
+            return $this->town;
+        }
+
         $towns = Town::query()->get();
         if ($towns->isEmpty()) {
             return null;
@@ -849,7 +1027,9 @@ class SessionRequest extends Model
             'when' => $this->whenLabel(),
             'date_label' => $this->session_date?->format('M j, Y') ?? '',
             'session_type' => $this->session_type ?? 'Session',
-            'location' => $this->location_name ?? $this->location?->name ?? 'Location TBD',
+            'location' => $this->town_id && ! $this->location_id
+                ? ($this->town?->name ?? $this->location_city).' area · field to be confirmed'
+                : ($this->location_name ?? $this->location?->name ?? 'Location TBD'),
             'status' => $this->status,
             'status_label' => $statusLabel,
             'status_tone' => $statusTone,
@@ -902,7 +1082,7 @@ class SessionRequest extends Model
      */
     public function toPortalArray(): array
     {
-        $this->loadMissing(['players', 'requester', 'hostCoach.user', 'requestedCoach.user', 'invitedCoaches']);
+        $this->loadMissing(['players', 'requester', 'hostCoach.user', 'requestedCoach.user', 'invitedCoaches', 'location', 'town']);
 
         $requesterPlayer = $this->players->firstWhere('role', 'requester');
         $name = $requesterPlayer?->name
@@ -923,13 +1103,32 @@ class SessionRequest extends Model
             ])->values()->all();
 
         $looking = $this->spotsLeft();
+        // A request for an area has no field until the accepting coach sets one.
+        $areaOnly = $this->town_id && ! $this->location_id;
 
         return [
             'id' => $this->reference,
             'initials' => $initials,
             'name' => $name,
-            'location' => $this->location_name ?? $this->location?->name ?? '',
-            'city' => $this->location_city ?? $this->location?->area ?? '',
+            'location' => $areaOnly
+                ? ($this->town?->name ?? $this->location_city).' area'
+                : ($this->location_name ?? $this->location?->name ?? ''),
+            'city' => $areaOnly
+                ? 'Field to be confirmed'
+                : ($this->location_city ?? $this->location?->area ?? ''),
+            'area' => $this->town?->name,
+            'needs_location' => $this->needsField(),
+            'location_id' => $this->location_id,
+            'session_time' => $this->session_time ? substr((string) $this->session_time, 0, 5) : null,
+            'time_window' => $this->time_window,
+            'time_window_label' => $this->timeWindowLabel(),
+            'time_options' => collect($this->startTimeOptions())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
+            'public_status' => $this->publicStatusLabel(),
+            'urgent' => $this->isUrgent(),
+            'is_group' => $this->isGroupRequest(),
+            'active_players' => $this->activePlayerCount(),
+            'min_reached' => ! $this->needsMorePlayers(),
+            'joins_closed' => $this->isClosedToJoins(),
             'when' => $this->whenLabel(),
             'session_type' => $this->session_type,
             'age_range' => $this->age_range,

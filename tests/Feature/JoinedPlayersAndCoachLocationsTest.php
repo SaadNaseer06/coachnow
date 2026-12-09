@@ -201,7 +201,7 @@ class JoinedPlayersAndCoachLocationsTest extends TestCase
 
         // Public park lists only show admin parks.
         $this->get('/')->assertDontSee('Secret Field');
-        $this->actingAs($this->parent('Any Parent'))->get('/request-session')->assertDontSee('Secret Field')->assertSee('Sommers Bend');
+        $this->actingAs($this->parent('Any Parent'))->get('/request-a-coach')->assertDontSee('Secret Field')->assertSee('Choose Your Preferred Area');
     }
 
     public function test_working_hours_can_use_a_custom_location(): void
