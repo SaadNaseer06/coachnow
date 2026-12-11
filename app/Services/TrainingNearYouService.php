@@ -19,7 +19,7 @@ class TrainingNearYouService
      */
     public function openGroupSessions(
         ?array $origin,
-        int $radiusMiles = 5,
+        ?int $radiusMiles = null,
         ?string $sport = null,
         ?string $age = null,
         int $days = self::WINDOW_DAYS,
@@ -46,17 +46,18 @@ class TrainingNearYouService
 
     /**
      * Everything families can join, for the Open Group Sessions list: coaches' open groups and
-     * families' requested group sessions together, nearest (or soonest) first.
+     * camps and families' requested group sessions together, nearest (or soonest) first. A null
+     * radius lists every distance.
      *
      * @param  array{lat:float,lng:float}|null  $origin
      * @return list<array<string, mixed>>
      */
     public function openSessions(
         ?array $origin,
-        int $radiusMiles = 5,
+        ?int $radiusMiles = null,
         ?string $sport = null,
         ?string $age = null,
-        int $limit = 60,
+        int $limit = 120,
     ): array {
         $rows = collect($this->openGroupSessions($origin, $radiusMiles, $sport, $age, self::WINDOW_DAYS, $limit))
             ->concat($this->openSessionRequests($origin, $radiusMiles, $sport, $age, self::WINDOW_DAYS, $limit));
@@ -82,7 +83,7 @@ class TrainingNearYouService
      */
     public function openSessionRequests(
         ?array $origin,
-        int $radiusMiles = 5,
+        ?int $radiusMiles = null,
         ?string $sport = null,
         ?string $age = null,
         int $days = self::WINDOW_DAYS,
@@ -211,7 +212,7 @@ class TrainingNearYouService
     private function mapAndFilterGroups(
         Collection $groups,
         ?array $origin,
-        int $radiusMiles,
+        ?int $radiusMiles,
         ?string $sport,
         ?string $age,
         int $limit,
@@ -238,6 +239,8 @@ class TrainingNearYouService
             return [
                 'id' => $group->id,
                 'kind' => 'group',
+                // Open group (yellow) or camp/clinic (purple); requests are 'request' (red).
+                'category' => CoachGroupSession::isCampType($group->session_type) ? 'camp' : 'group',
                 'title' => $group->session_type ?: 'Group training',
                 'coach_name' => $coach?->display_name ?? 'Coach',
                 'coach_token' => $coach?->publicToken(),
@@ -278,7 +281,7 @@ class TrainingNearYouService
     private function mapAndFilterRequests(
         Collection $requests,
         ?array $origin,
-        int $radiusMiles,
+        ?int $radiusMiles,
         ?string $sport,
         ?string $age,
         int $limit,
@@ -301,6 +304,7 @@ class TrainingNearYouService
             return [
                 'id' => $session->id,
                 'kind' => 'request',
+                'category' => 'request',
                 'requested' => true,
                 'reference' => $session->reference,
                 'title' => $session->session_type ?: 'Requested session',
@@ -347,7 +351,7 @@ class TrainingNearYouService
     private function applyCommonFilters(
         Collection $rows,
         ?array $origin,
-        int $radiusMiles,
+        ?int $radiusMiles,
         ?string $sport,
         ?string $age,
         int $limit,
@@ -375,7 +379,8 @@ class TrainingNearYouService
 
         if ($origin) {
             $near = $rows
-                ->filter(fn (array $row) => $row['distance_miles'] !== null && $row['distance_miles'] <= $radiusMiles)
+                ->filter(fn (array $row) => $row['distance_miles'] !== null
+                    && ($radiusMiles === null || $row['distance_miles'] <= $radiusMiles))
                 ->sortBy([
                     ['distance_miles', 'asc'],
                     ['sort_key', 'asc'],

@@ -72,6 +72,14 @@ class CoachGroupSession extends Model
             || str_contains($type, 'team');
     }
 
+    /** Camps and clinics: listed as "Camp" (purple) on Open Group Sessions and the homepage. */
+    public static function isCampType(?string $sessionType): bool
+    {
+        $type = strtolower((string) $sessionType);
+
+        return str_contains($type, 'camp') || str_contains($type, 'clinic');
+    }
+
     public const MIN_AGE = 3;
 
     public const MAX_AGE = 25;

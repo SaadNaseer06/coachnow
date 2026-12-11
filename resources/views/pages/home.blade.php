@@ -270,11 +270,11 @@
             </h2>
             <p class="mt-3 text-[14px] text-zinc-500 font-light max-w-md" id="homeFeaturedLead">
               @if (!empty($featuredNearYou))
-                Open group spots and requested sessions within about 20 miles of you.
+                Open group spots, camps and requested sessions within about 20 miles of you.
               @elseif (!empty($featuredTriedGeo))
                 Nothing closer matched — showing the soonest open sessions citywide.
               @else
-                Open group spots and sessions other families requested. Use your location to sort by distance.
+                Open group spots, camps and sessions other families requested. Use your location to sort by distance.
               @endif
             </p>
           </div>
@@ -316,8 +316,13 @@
                       : ($item['share_url'] ?? route('training-near-you')))
                   : ($item['view_url'] ?? route('request-session'));
                 $isRequested = ($item['kind'] ?? '') !== 'group';
+                // Camps and clinics are purple; open groups yellow; requested sessions red.
+                $isCamp = ! $isRequested && ($item['category'] ?? '') === 'camp';
+                $cardTone = $isRequested
+                  ? 'border-red-200 bg-red-50/40 shadow-[inset_3px_0_0_#ef4444]'
+                  : ($isCamp ? 'border-purple-200 bg-purple-50/50 shadow-[inset_3px_0_0_#a855f7]' : 'border-amber-200 bg-[#FAFAFA] shadow-[inset_3px_0_0_#facc15]');
               @endphp
-              <article class="rounded-[16px] border {{ $isRequested ? 'border-red-200 bg-red-50/40 shadow-[inset_3px_0_0_#ef4444]' : 'border-amber-200 bg-[#FAFAFA] shadow-[inset_3px_0_0_#facc15]' }} p-4 flex flex-col min-h-[210px]">
+              <article class="rounded-[16px] border {{ $cardTone }} p-4 flex flex-col min-h-[210px]" data-category="{{ $isRequested ? 'request' : ($isCamp ? 'camp' : 'group') }}">
                 <div class="flex items-start justify-between gap-2 mb-3">
                   <div class="flex flex-wrap gap-1.5">
                     @if ($isRequested)
@@ -328,6 +333,8 @@
                       @if (!empty($item['urgent']))
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase tracking-wide">Urgent request</span>
                       @endif
+                    @elseif ($isCamp)
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-purple-600 text-white text-[10px] font-semibold uppercase tracking-wide">Camp</span>
                     @else
                       <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase tracking-wide">Open group</span>
                     @endif

@@ -86,9 +86,15 @@ class PageController extends Controller
     public function trainingNearYou(Request $request, NominatimGeocoder $geocoder, TrainingNearYouService $discovery): View
     {
         $locationQuery = trim((string) $request->query('location', ''));
-        $radius = (int) $request->query('radius', 5);
+        // Every distance unless the family picks a radius; nearest first once a location is set.
+        $radius = (int) $request->query('radius', 0);
         if (! in_array($radius, [5, 10, 20], true)) {
-            $radius = 5;
+            $radius = null;
+        }
+        // Which kinds to show: all, open groups, requested sessions or camps.
+        $type = (string) $request->query('type', 'all');
+        if (! in_array($type, ['all', 'group', 'request', 'camp'], true)) {
+            $type = 'all';
         }
         $sport = trim((string) $request->query('sport', ''));
         $age = trim((string) $request->query('age', ''));
@@ -130,12 +136,13 @@ class PageController extends Controller
             }
         }
 
-        // Coaches' open groups and families' requested group sessions, in one list.
+        // Coaches' open groups and camps and families' requested group sessions, in one list.
         $openSessions = $discovery->openSessions($searchOrigin, $radius, $sport ?: null, $age ?: null);
 
         return view('pages.training-near-you', [
             'openSessions' => $openSessions,
             'radius' => $radius,
+            'type' => $type,
             'sport' => $sport,
             'age' => $age,
             'locationQuery' => $locationQuery,
@@ -147,7 +154,8 @@ class PageController extends Controller
                 'location' => $locationQuery,
                 'lat' => $searchOrigin['lat'] ?? $request->query('lat'),
                 'lng' => $searchOrigin['lng'] ?? $request->query('lng'),
-                'radius' => $radius,
+                'radius' => $radius ?? 'any',
+                'type' => $type,
                 'sport' => $sport,
                 'age' => $age,
             ],

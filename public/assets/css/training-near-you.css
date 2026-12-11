@@ -385,3 +385,84 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Camps and clinics are purple, next to yellow open groups and red requested sessions. */
+.tny-card.is-camp {
+  border-color: rgba(168, 85, 247, 0.45);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.13) 0%, rgba(168, 85, 247, 0.04) 100%), #141618;
+  box-shadow: inset 3px 0 0 #a855f7;
+}
+
+.tny-badge--camp {
+  background: #9333ea;
+  color: #fff;
+}
+
+.tny-legend__dot--camp {
+  background: #a855f7;
+}
+
+/* Cards hidden by the type filter (the card's own display: flex would otherwise win). */
+.tny-grid > [hidden],
+.tny-empty[hidden] {
+  display: none;
+}
+
+/* Type filter: All / Open groups / Requested sessions / Camps. */
+.tny-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+}
+
+.tny-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #141618;
+  color: #d4d4d8;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.tny-type:hover {
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #fff;
+}
+
+.tny-type:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.tny-type.is-active {
+  border-color: #fff;
+  background: #fff;
+  color: #0c0d0e;
+}
+
+.tny-type__count {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  text-align: center;
+}
+
+.tny-type.is-active .tny-type__count {
+  background: rgba(12, 13, 14, 0.1);
+}
+
+.tny-empty + .tny-cta,
+.tny-grid + .tny-empty {
+  margin-top: 1rem;
+}

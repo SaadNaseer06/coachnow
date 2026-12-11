@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Training Near You | CoachNear')
-@section('meta_description', 'Discover open group sessions and requested sessions near you — filter by distance, sport, and age.')
+@section('meta_description', 'Discover open group sessions, camps and requested sessions near you — filter by type, distance, sport, and age.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}?v={{ @filemtime(public_path('assets/css/find-a-coach.css')) ?: time() }}">
@@ -36,12 +36,13 @@
       </h1>
 
       <p class="text-[12px] sm:text-[12.5px] md:text-[13px] lg:text-[14px] xl:text-[15px] text-zinc-200/90 max-w-[650px] xl:max-w-[720px] tracking-[0.002em] leading-[1.55] mb-[36px] xl:mb-[40px] font-light">
-        Browse open group sessions coaches have shared publicly, plus group sessions other families requested. Filter by distance, sport, and age, then book or join when a spot fits.
+        Browse open group sessions and camps coaches have shared publicly, plus group sessions other families requested. Filter by type, distance, sport, and age, then book or join when a spot fits.
       </p>
 
       <form id="tnyFilters" method="GET" action="{{ route('training-near-you') }}" class="w-full max-w-[1100px]">
         <input type="hidden" name="lat" id="tnyLat" value="{{ $filters['lat'] ?? '' }}">
         <input type="hidden" name="lng" id="tnyLng" value="{{ $filters['lng'] ?? '' }}">
+        <input type="hidden" name="type" id="tnyType" value="{{ $type }}">
 
         <div class="tny-search-bar">
           <div class="tny-search-bar__field tny-search-bar__field--grow">
@@ -91,8 +92,9 @@
             <label for="tnyRadius">Radius</label>
             <div class="tny-search-bar__control">
               <select id="tnyRadius" name="radius">
+                <option value="any" @selected($radius === null)>Any distance</option>
                 @foreach ([5, 10, 20] as $miles)
-                  <option value="{{ $miles }}" @selected((int) $radius === $miles)>{{ $miles }} miles</option>
+                  <option value="{{ $miles }}" @selected($radius === $miles)>{{ $miles }} miles</option>
                 @endforeach
               </select>
             </div>
@@ -133,12 +135,16 @@
           @if ($geocodeFailed)
             Couldn’t find that location — try a city or ZIP, or use your current location.
           @elseif ($searchOrigin)
-            Showing opportunities within {{ $radius }} miles of {{ $searchOrigin['label'] ?? 'your search' }} · next 8 weeks
+            @if ($radius)
+              Showing opportunities within {{ $radius }} miles of {{ $searchOrigin['label'] ?? 'your search' }} · next 8 weeks
+            @else
+              Showing every session in the next 8 weeks, nearest to {{ $searchOrigin['label'] ?? 'your search' }} first
+            @endif
             <button type="button" class="tny-reset-link" id="tnyClearLocationStatus" data-tny-clear-location>
               Clear location · show all areas
             </button>
           @else
-            Showing the next 8 weeks. Add a location or use the locate icon to sort by distance.
+            Showing every session in the next 8 weeks. Add a location or use the locate icon to sort by distance.
           @endif
         </p>
       </form>
@@ -148,25 +154,51 @@
   <section class="pt-10 pb-12 lg:pt-12 lg:pb-14 bg-[#0C0D0E] text-white">
     <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16">
 
+      @php
+        // Filter by kind: open groups (yellow), requested sessions (red) and camps (purple).
+        $typeOptions = ['all' => 'All', 'group' => 'Open groups', 'request' => 'Requested sessions', 'camp' => 'Camps'];
+        $typeNames = ['group' => 'open groups', 'request' => 'requested sessions', 'camp' => 'camps'];
+        $typeCounts = ['all' => count($openSessions), 'group' => 0, 'request' => 0, 'camp' => 0];
+        foreach ($openSessions as $row) {
+          $typeCounts[$row['category'] ?? 'group'] = ($typeCounts[$row['category'] ?? 'group'] ?? 0) + 1;
+        }
+      @endphp
       <div>
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-[1.5rem] sm:text-[1.75rem] lg:text-[1.95rem] font-medium tracking-[-0.02em] text-white leading-tight">Open Group Sessions</h2>
-            <p class="mt-1.5 text-[13px] text-zinc-400 font-light">Spots coaches opened to the public, and group sessions families requested that anyone can join</p>
+            <p class="mt-1.5 text-[13px] text-zinc-400 font-light">Coaches' open groups and camps, and group sessions families requested that anyone can join</p>
           </div>
-          <p class="text-[12px] text-zinc-500 shrink-0">{{ count($openSessions) }} listed</p>
+          <p class="text-[12px] text-zinc-500 shrink-0"><span id="tnyListedCount">{{ $typeCounts[$type] ?? count($openSessions) }}</span> listed</p>
+        </div>
+
+        <div class="tny-types" role="group" aria-label="Show session types">
+          @foreach ($typeOptions as $key => $label)
+            <button type="button" class="tny-type{{ $type === $key ? ' is-active' : '' }}" data-tny-type="{{ $key }}" aria-pressed="{{ $type === $key ? 'true' : 'false' }}">
+              @if ($key !== 'all')
+                <i class="tny-legend__dot tny-legend__dot--{{ $key === 'request' ? 'requested' : $key }}" aria-hidden="true"></i>
+              @endif
+              {{ $label }}
+              <span class="tny-type__count">{{ $typeCounts[$key] }}</span>
+            </button>
+          @endforeach
         </div>
 
         <div class="tny-legend" aria-label="Colour key">
           <span><i class="tny-legend__dot tny-legend__dot--group" aria-hidden="true"></i>Open group: a coach's session, book a spot</span>
+          <span><i class="tny-legend__dot tny-legend__dot--camp" aria-hidden="true"></i>Camp: a coach's camp or clinic, book a spot</span>
           <span><i class="tny-legend__dot tny-legend__dot--requested" aria-hidden="true"></i>Requested session: a family asked for it, join for free</span>
         </div>
 
         @if (count($openSessions))
           <div class="tny-grid">
             @foreach ($openSessions as $item)
-              @if (($item['kind'] ?? 'group') === 'request')
-                <article class="tny-card is-requested">
+              @php
+                $category = $item['category'] ?? (($item['kind'] ?? 'group') === 'request' ? 'request' : 'group');
+                $hiddenByType = $type !== 'all' && $category !== $type;
+              @endphp
+              @if ($category === 'request')
+                <article class="tny-card is-requested" data-category="request" @if ($hiddenByType) hidden @endif>
                   <div class="tny-card__top">
                     <div>
                       <span class="tny-badge tny-badge--requested">Requested session</span>
@@ -200,10 +232,14 @@
                   </div>
                 </article>
               @else
-                <article class="tny-card is-group">
+                <article class="tny-card {{ $category === 'camp' ? 'is-camp' : 'is-group' }}" data-category="{{ $category }}" @if ($hiddenByType) hidden @endif>
                   <div class="tny-card__top">
                     <div>
-                      <span class="tny-badge tny-badge--group">Open group</span>
+                      @if ($category === 'camp')
+                        <span class="tny-badge tny-badge--camp">Camp</span>
+                      @else
+                        <span class="tny-badge tny-badge--group">Open group</span>
+                      @endif
                       @if (!empty($item['full']))
                         <span class="tny-badge tny-badge--full">Full</span>
                       @endif
@@ -240,12 +276,18 @@
               @endif
             @endforeach
           </div>
+          <div class="tny-empty" id="tnyTypeEmpty" @unless ($type !== 'all' && ($typeCounts[$type] ?? 0) === 0) hidden @endunless>
+            No <span id="tnyTypeEmptyName">{{ $typeNames[$type] ?? 'sessions' }}</span>
+            @if ($searchOrigin && $radius) within {{ $radius }} miles @endif
+            in the next 8 weeks.
+            <button type="button" class="tny-reset-link" data-tny-type="all">Show all types</button>
+          </div>
         @else
           <div class="tny-empty">
-            No open group sessions
-            @if ($searchOrigin) within {{ $radius }} miles @endif
+            No open group sessions, camps or requested sessions
+            @if ($searchOrigin && $radius) within {{ $radius }} miles @endif
             in the next 8 weeks.
-            @if ($searchOrigin && $radius < 20) Try a wider radius. @endif
+            @if ($searchOrigin && $radius) Try Any distance. @endif
             @if (! auth()->check() || auth()->user()->isAthlete())
               <a href="{{ route('request-session') }}">Request a Coach</a> and other families can join you.
             @endif
@@ -282,6 +324,11 @@
   const lngEl = document.getElementById('tnyLng');
   const locationEl = document.getElementById('tnyLocation');
   const statusEl = document.getElementById('tnyStatus');
+  const typeInput = document.getElementById('tnyType');
+  const listedCount = document.getElementById('tnyListedCount');
+  const typeEmpty = document.getElementById('tnyTypeEmpty');
+  const typeEmptyName = document.getElementById('tnyTypeEmptyName');
+  const TYPE_NAMES = { group: 'open groups', request: 'requested sessions', camp: 'camps' };
   const STORE_KEY = 'coachnow.tny.origin';
   const SKIP_AUTO_KEY = 'coachnow.tny.skipAutoLocate';
   const MAX_AGE_MS = 12 * 60 * 60 * 1000;
@@ -327,9 +374,11 @@
     const radius = document.getElementById('tnyRadius')?.value;
     const sport = document.getElementById('tnySport')?.value;
     const age = document.getElementById('tnyAge')?.value;
+    const type = typeInput?.value;
     if (radius) url.searchParams.set('radius', radius);
     if (sport) url.searchParams.set('sport', sport);
     if (age) url.searchParams.set('age', age);
+    if (type && type !== 'all') url.searchParams.set('type', type);
     window.location.href = url.pathname + (url.searchParams.toString() ? `?${url.searchParams}` : '');
   };
 
@@ -352,6 +401,39 @@
     clearLocationFilter();
   });
   syncClearVisibility();
+
+  // All kinds together, or only open groups, requested sessions or camps. The page already
+  // holds every card, so switching is instant; the choice stays in the address and searches.
+  const cards = Array.from(document.querySelectorAll('.tny-grid > .tny-card[data-category]'));
+  const showType = (type) => {
+    if (!['all', 'group', 'request', 'camp'].includes(type)) type = 'all';
+    let shown = 0;
+    cards.forEach((card) => {
+      const match = type === 'all' || card.dataset.category === type;
+      card.hidden = !match;
+      if (match) shown += 1;
+    });
+    document.querySelectorAll('.tny-type').forEach((btn) => {
+      const active = btn.dataset.tnyType === type;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (listedCount) listedCount.textContent = String(shown);
+    if (typeEmpty) typeEmpty.hidden = !(type !== 'all' && shown === 0);
+    if (typeEmptyName && TYPE_NAMES[type]) typeEmptyName.textContent = TYPE_NAMES[type];
+    if (typeInput) typeInput.value = type;
+    try {
+      const url = new URL(window.location.href);
+      if (type === 'all') url.searchParams.delete('type'); else url.searchParams.set('type', type);
+      history.replaceState(null, '', url.pathname + (url.searchParams.toString() ? `?${url.searchParams}` : '') + url.hash);
+    } catch {}
+  };
+  document.querySelectorAll('[data-tny-type]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      showType(el.dataset.tnyType);
+    });
+  });
 
   const locate = ({ onFail } = {}) => {
     if (!navigator.geolocation) {
