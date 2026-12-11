@@ -28,6 +28,9 @@ class CoachNearRebrandTest extends TestCase
 
         $home = $this->get('/')->getContent();
         $this->assertStringContainsString('alt="CoachNear Logo"', $home);
+        // The logo kept its file name, so its address carries a version: browsers that cached the
+        // old CoachNow logo fetch the new one instead of showing the old one.
+        $this->assertMatchesRegularExpression('#assets/logo\.png\?v=\d+#', $home);
     }
 
     public function test_emails_carry_the_new_name(): void

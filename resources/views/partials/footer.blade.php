@@ -2,7 +2,7 @@
   <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16">
     <div class="grid grid-cols-1 lg:grid-cols-[0.95fr_1.35fr] gap-8 lg:gap-12 items-center pb-9 border-b border-white/10 motion-item motion-soft-up">
       <a href="{{ route('home') }}" class="inline-flex items-center">
-        <img src="{{ asset('assets/logo.png') }}" alt="CoachNear Logo" class="h-10 lg:h-11 w-auto object-contain">
+        <img src="{{ asset('assets/logo.png') }}?v={{ @filemtime(public_path('assets/logo.png')) ?: 1 }}" alt="CoachNear Logo" class="h-10 lg:h-11 w-auto object-contain">
       </a>
       <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 lg:justify-end">
         <div class="text-[14px] lg:text-[15px] font-semibold leading-[1.55] shrink-0">Stay Connected<br>With CoachNear</div>
