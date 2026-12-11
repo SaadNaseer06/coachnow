@@ -11,7 +11,7 @@ class NominatimGeocoder
 {
     private const CACHE_TTL_SECONDS = 60 * 60 * 24 * 7;
 
-    private const USER_AGENT = 'CoachNow/1.0 (coach discovery; contact@coachnow.app)';
+    private const USER_AGENT = 'CoachNear/1.0 (coach discovery; contact@coachnow.app)';
 
     /**
      * @return array{lat: float, lng: float, label: string}|null

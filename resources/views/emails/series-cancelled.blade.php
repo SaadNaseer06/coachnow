@@ -8,7 +8,7 @@
 @endforeach
 
 @if ($refund > 0)
-Your CoachNow fees for these sessions (${{ number_format($refund, 2) }}) are being refunded to your card, usually within 5–10 business days.
+Your CoachNear fees for these sessions (${{ number_format($refund, 2) }}) are being refunded to your card, usually within 5–10 business days.
 @endif
 
 If you’ve already paid your coach for these sessions, contact them about a refund.

@@ -17,7 +17,7 @@
 - Where: {{ $booking->location?->label() ?? 'Field TBD' }}
 - Reference: {{ $booking->reference }}
 @if ($feeRefund > 0)
-- CoachNow fee refunded: ${{ number_format($feeRefund, 2) }} back to your card (usually 5–10 business days)
+- CoachNear fee refunded: ${{ number_format($feeRefund, 2) }} back to your card (usually 5–10 business days)
 @endif
 @if ($forCoach && $group)
 - Group roster now: {{ $group->capacityLabel() }} · {{ $group->spotsRemaining() }} spot{{ $group->spotsRemaining() === 1 ? '' : 's' }} left

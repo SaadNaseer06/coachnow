@@ -17,11 +17,11 @@
 - Ages: {{ $first->groupSession->age_range }}
 @endif
 @if ($feePaid > 0)
-- CoachNow fee paid by card: ${{ number_format($feePaid, 2) }}
+- CoachNear fee paid by card: ${{ number_format($feePaid, 2) }}
 @elseif ($feeOffer)
 - {{ $feeOffer }}
 @elseif ($feeWaived)
-- CoachNow fee: none, you’re a member
+- CoachNear fee: none, you’re a member
 @endif
 - Reference: {{ $first->reference }}
 
@@ -42,7 +42,7 @@ Contact {{ $contact['name'] }}: {{ collect([$contact['phone'] ?? null, $contact[
 View my bookings
 </x-mail::button>
 
-Need to cancel? You can cancel from your dashboard up to {{ (int) config('coachnow.payments.cancel_cutoff_hours', 24) }} hours before the session. Your coach handles any refund of session payments.@if ($feePaid > 0) The CoachNow fee is non-refundable if you cancel.@endif
+Need to cancel? You can cancel from your dashboard up to {{ (int) config('coachnow.payments.cancel_cutoff_hours', 24) }} hours before the session. Your coach handles any refund of session payments.@if ($feePaid > 0) The CoachNear fee is non-refundable if you cancel.@endif
 
 
 Thanks,<br>

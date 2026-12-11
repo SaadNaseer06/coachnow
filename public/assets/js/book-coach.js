@@ -34,7 +34,7 @@
   const sumSessionsRow = $('sumSessionsRow');
   const sumSessions = $('sumSessions');
   const defaultRate = Number(root.dataset.rate || 0);
-  // CoachNow's fee per session for non-members (0 for members). The session itself is paid to the coach.
+  // CoachNear's fee per session for non-members (0 for members). The session itself is paid to the coach.
   const convenienceFee = Number(root.dataset.convenienceFee || 0);
   const isMember = root.dataset.member === '1';
   const coachName = root.dataset.coachName || 'your coach';
@@ -551,7 +551,7 @@
     sumTotal.textContent = breakdown !== money(session) ? `${money(session)} (${breakdown})` : money(session);
 
     if (!sumFeeRow || !sumFee) return;
-    // Only shown if a CoachNow booking fee is ever switched back on.
+    // Only shown if a CoachNear booking fee is ever switched back on.
     const fee = session > 0 ? convenienceFee * sessions : 0;
     sumFeeRow.hidden = !(fee > 0);
     sumFee.textContent = sessions > 1 ? `${money(fee)} (${sessions} × ${money(convenienceFee)})` : money(fee);
@@ -812,7 +812,7 @@
       const sessionType = !usesPlayers() ? (service?.session_type || 'Private 1-on-1') : undefined;
       const multiPayload = multi ? { slots: basket.map(slotPayload), recurring, session_type: sessionType } : {};
 
-      // Non-members pay the CoachNow fee first. The server works out what's owed.
+      // Non-members pay the CoachNear fee first. The server works out what's owed.
       const feeByCard = convenienceFee > 0 && payMount && payPanel && window.CoachNowStripe && await window.CoachNowStripe.enabled();
       if (feeByCard) {
         const checkout = await window.CoachNowStripe.payAndBook({
@@ -827,7 +827,7 @@
           activeCheckout = checkout;
           const n = Number(checkout.sessions || 1);
           if (payHint) {
-            payHint.textContent = `CoachNow fee: ${money(checkout.amount)}${n > 1 ? ` (${n} sessions × ${money(checkout.fee_per_session)})` : ''}. You’ll pay ${coachName} ${money(checkout.session_amount)} directly for ${n > 1 ? 'the sessions' : 'the session'}.`;
+            payHint.textContent = `CoachNear fee: ${money(checkout.amount)}${n > 1 ? ` (${n} sessions × ${money(checkout.fee_per_session)})` : ''}. You’ll pay ${coachName} ${money(checkout.session_amount)} directly for ${n > 1 ? 'the sessions' : 'the session'}.`;
           }
           payConfirmBtn.textContent = `Pay ${money(checkout.amount)} & book`;
           confirmBtn.hidden = true;

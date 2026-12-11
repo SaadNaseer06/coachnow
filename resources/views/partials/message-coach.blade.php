@@ -10,7 +10,7 @@
 <div class="msg-coach">
   <div class="msg-coach__actions">
     @if (! empty($contact['email']))
-      <a class="msg-coach__btn msg-coach__btn--primary" href="mailto:{{ $contact['email'] }}?subject={{ rawurlencode('CoachNow session') }}">Message Coach</a>
+      <a class="msg-coach__btn msg-coach__btn--primary" href="mailto:{{ $contact['email'] }}?subject={{ rawurlencode('CoachNear session') }}">Message Coach</a>
     @endif
     @if ($phoneDigits !== '')
       <a class="msg-coach__btn {{ empty($contact['email']) ? 'msg-coach__btn--primary' : '' }}" href="sms:{{ $phoneDigits }}">{{ empty($contact['email']) ? 'Message Coach' : 'Text' }}</a>

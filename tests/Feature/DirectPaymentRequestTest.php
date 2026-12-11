@@ -693,7 +693,7 @@ class DirectPaymentRequestTest extends TestCase
             ->assertOk()
             ->assertSee('Profile Verified')
             ->assertDontSee('Background check verified')
-            ->assertDontSee('CoachNow Verified');
+            ->assertDontSee('CoachNear Verified');
 
         $coach->forceFill([
             'background_check_status' => 'clear',

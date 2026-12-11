@@ -2,11 +2,11 @@
 # Profile update for {{ $coach->display_name }}
 
 @if ($status === 'active')
-Your CoachNow profile is **live** on Find a Coach. Athletes can now discover and book you.
+Your CoachNear profile is **live** on Find a Coach. Athletes can now discover and book you.
 @elseif ($status === 'paused')
-Your CoachNow profile was **paused** and is hidden from Find a Coach until an admin reactivates it.
+Your CoachNear profile was **paused** and is hidden from Find a Coach until an admin reactivates it.
 @else
-Your CoachNow application status is now **{{ $status }}**.
+Your CoachNear application status is now **{{ $status }}**.
 @endif
 
 <x-mail::button :url="$profileUrl">

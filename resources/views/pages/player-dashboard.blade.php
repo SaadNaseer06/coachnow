@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Player Dashboard | CoachNow')
-@section('meta_description', 'Track development progress, review coach reports, and get personalized training guidance in your CoachNow player dashboard.')
+@section('title', 'Player Dashboard | CoachNear')
+@section('meta_description', 'Track development progress, review coach reports, and get personalized training guidance in your CoachNear player dashboard.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">
@@ -689,7 +689,7 @@
               @endif
               <label class="player-text-consent">
                 <input type="checkbox" name="sms_opt_in" value="1" @checked(old('sms_opt_in', $user->sms_opt_in))>
-                <span id="textAlertsHelp">Text me about my CoachNow bookings and new requested sessions in my area. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out. Consent isn't required to book.</span>
+                <span id="textAlertsHelp">Text me about my CoachNear bookings and new requested sessions in my area. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out. Consent isn't required to book.</span>
               </label>
               @if ($textErrors->has('sms_opt_in'))
                 <p class="text-[12px] text-red-400" role="alert">{{ $textErrors->first('sms_opt_in') }}</p>
@@ -899,7 +899,7 @@
     <p class="player-section-kicker">Coach reports</p>
     @if (! ($memberAccess ?? true))
       <h2 id="reportsDialogTitle" class="player-panel-title player-dialog__title mb-3" tabindex="-1" autofocus>Reports are for members</h2>
-      <p class="player-dialog__lead" data-reports-upsell>To receive and view reports from your coach, become a CoachNow member for ${{ number_format((float) ($membership['price'] ?? 10), 0) }} per month.</p>
+      <p class="player-dialog__lead" data-reports-upsell>To receive and view reports from your coach, become a CoachNear member for ${{ number_format((float) ($membership['price'] ?? 10), 0) }} per month.</p>
       @include('partials.membership-terms')
       <form method="POST" action="{{ route('subscription.checkout') }}">
         @csrf

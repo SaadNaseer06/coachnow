@@ -85,7 +85,7 @@ class StripeService
     }
 
     /**
-     * Charge the CoachNow booking fee. It goes to CoachNow; the session itself is paid to the coach.
+     * Charge the CoachNear booking fee. It goes to CoachNear; the session itself is paid to the coach.
      *
      * @param  array<string, string>  $metadata
      */
@@ -164,7 +164,7 @@ class StripeService
                     'currency' => config('services.stripe.currency', 'usd'),
                     'unit_amount' => (int) round(((float) config('coachnow.subscription.price', 10)) * 100),
                     'recurring' => ['interval' => 'month'],
-                    'product_data' => ['name' => (string) config('coachnow.subscription.name', 'CoachNow Family Membership')],
+                    'product_data' => ['name' => (string) config('coachnow.subscription.name', 'CoachNear Family Membership')],
                 ],
             ]],
             'subscription_data' => ['metadata' => ['user_id' => (string) $user->id, 'purpose' => 'parent_membership']],

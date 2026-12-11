@@ -399,7 +399,7 @@ class CoachScheduleSessionController extends Controller
     }
 
     /**
-     * Cancel every upcoming session in a parent's weekly series (CoachNow fees are refunded).
+     * Cancel every upcoming session in a parent's weekly series (CoachNear fees are refunded).
      */
     public function cancelSeries(Request $request, string $series, SessionBookingService $bookings): JsonResponse
     {

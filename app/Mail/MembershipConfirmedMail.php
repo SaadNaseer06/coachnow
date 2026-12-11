@@ -18,7 +18,7 @@ class MembershipConfirmedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your CoachNow Family Membership is active',
+            subject: 'Your CoachNear Family Membership is active',
         );
     }
 

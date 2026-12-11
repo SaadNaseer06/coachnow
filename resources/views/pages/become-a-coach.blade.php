@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'CoachNow - Become a Coach')
-@section('meta_description', 'Join CoachNow as a founding coach and grow your local coaching business.')
+@section('title', 'CoachNear - Become a Coach')
+@section('meta_description', 'Join CoachNear as a founding coach and grow your local coaching business.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">

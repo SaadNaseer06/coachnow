@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One text CoachNow sent (or, in test mode, would have sent). */
+/** One text CoachNear sent (or, in test mode, would have sent). */
 class TextMessage extends Model
 {
     public const LOGGED = 'logged';

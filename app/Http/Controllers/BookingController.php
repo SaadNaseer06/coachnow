@@ -109,7 +109,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Non-members pay the CoachNow fee on the booking page first. Members, free sessions and
+     * Non-members pay the CoachNear fee on the booking page first. Members, free sessions and
      * sample mode have nothing to pay.
      *
      * @param  array<string, mixed>  $quote
@@ -122,7 +122,7 @@ class BookingController extends Controller
         }
 
         return $stripe->enabled()
-            ? response()->json(['message' => 'Please pay the CoachNow fee on this page to finish booking.', 'requires_stripe' => true], 422)
+            ? response()->json(['message' => 'Please pay the CoachNear fee on this page to finish booking.', 'requires_stripe' => true], 422)
             : response()->json(['message' => 'Booking checkout isn’t available right now. Please try again shortly.'], 503);
     }
 

@@ -313,7 +313,7 @@
             <span class="admin-field-hint" style="display:block;margin-top:6px;font-size:12px;color:#71717a">Changing plan does not affect payout/bank setup.</span>
           </label>
           <label class="admin-field">
-            <span>CoachNow Approved</span>
+            <span>CoachNear Approved</span>
             <select class="admin-select" name="approval_status" required>
               <option value="none" @selected(old('approval_status', $coach->approval_status ?? 'none') === 'none')>None</option>
               <option value="flagged" @selected(old('approval_status', $coach->approval_status ?? 'none') === 'flagged')>Flagged for review</option>

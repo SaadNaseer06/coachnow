@@ -1,5 +1,5 @@
 <x-mail::message>
-# Welcome to CoachNow, {{ $name }}
+# Welcome to CoachNear, {{ $name }}
 
 Thanks for joining as a **{{ $role }}**. You're all set to start finding coaches, booking sessions, and building your training plan.
 

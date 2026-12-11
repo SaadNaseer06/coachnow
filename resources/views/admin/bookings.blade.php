@@ -36,7 +36,7 @@
           <th>Session</th>
           <th>When</th>
           <th>Session price</th>
-          <th>CoachNow fee</th>
+          <th>CoachNear fee</th>
           <th>Status</th>
         </tr>
       </thead>

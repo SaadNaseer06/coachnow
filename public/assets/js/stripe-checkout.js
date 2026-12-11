@@ -62,7 +62,7 @@
   }
 
   /**
-   * Pay the CoachNow fee for a booking. Saved cards show in Stripe's form, with the choice to
+   * Pay the CoachNear fee for a booking. Saved cards show in Stripe's form, with the choice to
    * save a new one. Resolves without a payment when nothing is owed.
    */
   async function payAndBook(payload, mountEl) {

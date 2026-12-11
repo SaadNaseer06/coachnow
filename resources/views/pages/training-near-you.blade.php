@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Training Near You | CoachNow')
+@section('title', 'Training Near You | CoachNear')
 @section('meta_description', 'Discover open group sessions and requested sessions near you — filter by distance, sport, and age.')
 
 @push('styles')

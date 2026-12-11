@@ -401,7 +401,7 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
 
         $book = $this->actingAs($nonmember)->get('/book/lee')->assertOk()->getContent();
         $this->assertStringContainsString('data-convenience-fee="0"', $book);
-        foreach (['CoachNow fee', 'booking fee', 'stripe-checkout.js', 'bookPayPanel', '$2'] as $gone) {
+        foreach (['CoachNear fee', 'booking fee', 'stripe-checkout.js', 'bookPayPanel', '$2'] as $gone) {
             $this->assertStringNotContainsString($gone, $book);
         }
 
@@ -410,17 +410,17 @@ class LeeFamilyAccessAndRequestAlertsTest extends TestCase
         $booking = Booking::query()->sole();
         $this->assertNull($booking->fee_status);
         $this->assertEquals(0, $booking->platform_fee_amount);
-        Mail::assertSent(BookingConfirmedMail::class, fn ($m) => $m->hasTo($nonmember->email) && ! str_contains($m->render(), 'CoachNow fee'));
+        Mail::assertSent(BookingConfirmedMail::class, fn ($m) => $m->hasTo($nonmember->email) && ! str_contains($m->render(), 'CoachNear fee'));
 
         $dashboard = $this->get('/player-dashboard')->assertOk()->getContent();
         $this->assertStringNotContainsString('booking fee', strtolower($dashboard));
         $this->assertStringNotContainsString('$2 ', $dashboard);
 
         $faq = $this->get('/faq')->assertOk()->getContent();
-        $this->assertStringContainsString('CoachNow doesn’t add a booking fee.', $faq);
+        $this->assertStringContainsString('CoachNear doesn’t add a booking fee.', $faq);
         $this->assertStringNotContainsString('$2', $faq);
-        $this->assertStringNotContainsString('CoachNow fee', $faq);
+        $this->assertStringNotContainsString('CoachNear fee', $faq);
 
-        $this->get($this->group()->shareUrl())->assertOk()->assertDontSee('CoachNow fee');
+        $this->get($this->group()->shareUrl())->assertOk()->assertDontSee('CoachNear fee');
     }
 }

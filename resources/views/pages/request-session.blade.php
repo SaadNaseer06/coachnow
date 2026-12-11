@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Request a Coach | CoachNow')
+@section('title', 'Request a Coach | CoachNear')
 @section('meta_description', 'Request a coach for the area and time you want. Coaches nearby are notified, and other families can join your group session until 1 hour before start.')
 
 @push('styles')
@@ -323,7 +323,7 @@
                     <button type="submit" class="req-btn req-btn--primary">Submit request</button>
                     <p class="req-disclaimer">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                      <span>No payment through CoachNow. Once a coach accepts, you’ll arrange payment directly with them.</span>
+                      <span>No payment through CoachNear. Once a coach accepts, you’ll arrange payment directly with them.</span>
                     </p>
                   </div>
                 </form>
@@ -438,7 +438,7 @@
           </div>
 
           <div class="req-aside-note">
-            <p>Payment is arranged directly with your coach, by Venmo or another method you agree on. CoachNow doesn’t collect it.</p>
+            <p>Payment is arranged directly with your coach, by Venmo or another method you agree on. CoachNear doesn’t collect it.</p>
           </div>
         </aside>
 

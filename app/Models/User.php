@@ -156,14 +156,14 @@ class User extends Authenticatable
         return ! config('coachnow.subscription.gate_features', true) || $this->hasActiveSubscription();
     }
 
-    /** The per-session CoachNow booking fee, if one is set. Removed (0) since December 2026. */
+    /** The per-session CoachNear booking fee, if one is set. Removed (0) since December 2026. */
     public static function bookingFee(): float
     {
         return max(0.0, (float) config('coachnow.payments.convenience_fee', 0));
     }
 
     /**
-     * CoachNow fee per session booked: none while the fee is off, and never for members.
+     * CoachNear fee per session booked: none while the fee is off, and never for members.
      */
     public static function convenienceFeeFor(?self $user): float
     {
@@ -175,7 +175,7 @@ class User extends Authenticatable
     }
 
     /**
-     * CoachNow's own email instead of Laravel's default one.
+     * CoachNear's own email instead of Laravel's default one.
      */
     public function sendPasswordResetNotification($token): void
     {
@@ -207,7 +207,7 @@ class User extends Authenticatable
     }
 
     /**
-     * The phone number in the +1XXXXXXXXXX form texts need, or null. CoachNow's
+     * The phone number in the +1XXXXXXXXXX form texts need, or null. CoachNear's
      * toll-free number can only text US and Canadian numbers.
      */
     public static function textableNumber(?string $phone): ?string

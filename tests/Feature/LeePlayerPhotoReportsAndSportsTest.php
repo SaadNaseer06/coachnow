@@ -191,7 +191,7 @@ class LeePlayerPhotoReportsAndSportsTest extends TestCase
             ->assertOk()
             ->assertSee('data-reports-panel', false)
             ->assertSee('data-reports-open', false)
-            ->assertSee('To receive and view reports from your coach, become a CoachNow member for $10 per month.', false)
+            ->assertSee('To receive and view reports from your coach, become a CoachNear member for $10 per month.', false)
             ->assertSee('Become a Member')
             ->assertSee(route('subscription.checkout'), false)
             ->assertDontSee('Secret focus text');

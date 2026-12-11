@@ -1,7 +1,7 @@
 <x-mail::message>
 # Reset your password
 
-Hi {{ $name }}, we got a request to reset the password for your CoachNow account.
+Hi {{ $name }}, we got a request to reset the password for your CoachNear account.
 
 <x-mail::button :url="$resetUrl">
 Choose a new password

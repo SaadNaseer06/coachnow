@@ -105,8 +105,8 @@
 
     const url = btn.dataset.shareUrl || document.getElementById(btn.dataset.shareInput || '')?.value || '';
     if (!url) return;
-    const title = btn.dataset.shareTitle || 'Group session on CoachNow';
-    const text = btn.dataset.shareText || 'Spots open — join on CoachNow';
+    const title = btn.dataset.shareTitle || 'Group session on CoachNear';
+    const text = btn.dataset.shareText || 'Spots open — join on CoachNear';
 
     if (navigator.share) {
       try {

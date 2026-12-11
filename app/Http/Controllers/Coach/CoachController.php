@@ -1165,7 +1165,7 @@ class CoachController extends Controller
                 'pending' => Coach::approvalRequired()
                     ? 'Complete your profile, then wait for admin approval to go live.'
                     : 'Complete your profile and you’ll go live on Find a Coach as soon as you save.',
-                default => 'Your CoachNow listing status is now '.$coach->status.'.',
+                default => 'Your CoachNear listing status is now '.$coach->status.'.',
             },
             'profile_url' => route('coach.profile'),
             'is_complete' => $coach->isReadyForListing(),

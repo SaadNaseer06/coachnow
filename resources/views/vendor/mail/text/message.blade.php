@@ -1,4 +1,4 @@
-CoachNow
+CoachNear
 FIND · BOOK · PLAY
 
 {{ $slot }}

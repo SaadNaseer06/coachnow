@@ -19,7 +19,7 @@
   $joined = optional($coach->created_at)->format('M Y') ?: 'Recently';
 @endphp
 
-@section('title', 'CoachNow - '.$name)
+@section('title', 'CoachNear - '.$name)
 @section('meta_description', 'View '.$name.' — '.$role)
 
 @push('styles')
@@ -116,7 +116,7 @@
                 <div class="flex gap-2 flex-wrap">
                   @if ($coach->isCoachNowApproved())
                   <span class="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] border border-brand-red/50 bg-brand-red/15 text-[10px] lg:text-[11px] text-white">
-                    CoachNow Approved
+                    CoachNear Approved
                   </span>
                   @endif
                   @if ($coach->isCoachNowVerified())
@@ -282,7 +282,7 @@
             </div>
 
             <div id="panel-reviews" class="profile-panel p-5 lg:p-6 space-y-5" role="tabpanel" aria-labelledby="tab-reviews" data-tab-panel="reviews" hidden>
-              <p class="text-[13px] text-zinc-400">@if ($rating !== null){{ $name }} has a {{ $rating }} average from {{ $reviews }} {{ $reviews === 1 ? 'review' : 'reviews' }}.@else{{ $name }} is new to CoachNow and doesn’t have any reviews yet.@endif</p>
+              <p class="text-[13px] text-zinc-400">@if ($rating !== null){{ $name }} has a {{ $rating }} average from {{ $reviews }} {{ $reviews === 1 ? 'review' : 'reviews' }}.@else{{ $name }} is new to CoachNear and doesn’t have any reviews yet.@endif</p>
             </div>
 
             <div id="panel-availability" class="profile-panel p-5 lg:p-6" role="tabpanel" aria-labelledby="tab-availability" data-tab-panel="availability" hidden>

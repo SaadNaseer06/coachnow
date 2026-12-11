@@ -25,7 +25,7 @@ Artisan::command('mail:test {email?}', function (?string $email = null) {
 
     try {
         $user = App\Models\User::query()->first() ?: new App\Models\User([
-            'name' => 'CoachNow Tester',
+            'name' => 'CoachNear Tester',
             'email' => $to,
             'role' => 'athlete',
         ]);
@@ -48,7 +48,7 @@ Artisan::command('mail:test {email?}', function (?string $email = null) {
     $this->info("Branded test email sent to {$to} via {$via}.");
 
     return 0;
-})->purpose('Send a branded CoachNow test email (SMTP or Resend)');
+})->purpose('Send a branded CoachNear test email (SMTP or Resend)');
 
 Artisan::command('mail:diagnose', function () {
     $mailer = (string) config('mail.default');
@@ -175,7 +175,7 @@ Artisan::command('sms:test {phone}', function (string $phone) {
         return 1;
     }
 
-    $record = app(App\Services\SmsSender::class)->send(null, $to, 'CoachNow: This is a test text. Booking alerts are working.', 'test');
+    $record = app(App\Services\SmsSender::class)->send(null, $to, 'CoachNear: This is a test text. Booking alerts are working.', 'test');
     $this->line("Result: {$record->status} to {$record->maskedTo()}".($record->error ? " - {$record->error}" : ''));
 
     return $record->status === App\Models\TextMessage::FAILED ? 1 : 0;

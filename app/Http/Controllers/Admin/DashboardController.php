@@ -34,7 +34,7 @@ class DashboardController extends Controller
         $activeCoaches = Coach::query()->where('status', 'active')->count();
         $bookingsToday = Booking::query()->whereDate('session_date', Carbon::today())->count();
         $parkCount = Location::query()->count();
-        // CoachNow's own money only: booking fees collected this month and not given back.
+        // CoachNear's own money only: booking fees collected this month and not given back.
         $revenueMtd = (float) Booking::query()
             ->where('fee_status', 'paid')
             ->where('created_at', '>=', Carbon::now()->startOfMonth())
@@ -271,7 +271,7 @@ class DashboardController extends Controller
                     'approved_at' => now(),
                 ])->save();
 
-                return $coach->display_name.' is CoachNow Approved.';
+                return $coach->display_name.' is CoachNear Approved.';
             })(),
             'reject' => (function () use ($coach) {
                 $coach->forceFill([
@@ -279,7 +279,7 @@ class DashboardController extends Controller
                     'approved_at' => null,
                 ])->save();
 
-                return $coach->display_name.' was rejected for CoachNow Approved.';
+                return $coach->display_name.' was rejected for CoachNear Approved.';
             })(),
             'flag' => (function () use ($coach) {
                 $coach->forceFill(['approval_status' => 'flagged'])->save();
@@ -309,7 +309,7 @@ class DashboardController extends Controller
             'plus' => (function () use ($coach) {
                 $coach->forceFill(['plan' => 'plus'])->save();
 
-                return $coach->display_name.' is on CoachNow Plus.';
+                return $coach->display_name.' is on CoachNear Plus.';
             })(),
             'premium' => (function () use ($coach) {
                 $coach->forceFill(['plan' => 'premium'])->save();

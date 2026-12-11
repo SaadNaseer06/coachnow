@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'CoachNow - Sign Up')
-@section('meta_description', 'Create your CoachNow account as a player or coach.')
+@section('title', 'CoachNear - Sign Up')
+@section('meta_description', 'Create your CoachNear account as a player or coach.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">
@@ -22,7 +22,7 @@
     <div class="auth-form-wrap">
       <div class="auth-card auth-card--signup p-7 sm:p-8 lg:p-9 motion-item motion-soft-up">
         <h2 class="text-[22px] font-semibold text-[#191615] mb-1">Sign up</h2>
-        <p class="text-[13px] text-zinc-500 mb-6">Create a free CoachNow account in a minute.</p>
+        <p class="text-[13px] text-zinc-500 mb-6">Create a free CoachNear account in a minute.</p>
 
         @if ($errors->any())
           <div class="mb-4 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">

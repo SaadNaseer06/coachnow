@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Book '.$coach->display_name.' | CoachNow')
+@section('title', 'Book '.$coach->display_name.' | CoachNear')
 @section('meta_description', 'Book an available session with '.$coach->display_name.' — pick a time and confirm the field.')
 @section('body_class', 'book-flow')
 @section('hide_footer', true)
@@ -147,7 +147,7 @@
             <div><dt>Price</dt><dd id="sumPrice">${{ number_format((float) $coach->rate, 0) }}</dd></div>
             <div id="sumTotalRow" hidden><dt>Pay your coach</dt><dd id="sumTotal">—</dd></div>
             @if (($convenienceFee ?? 0) > 0)
-              <div id="sumFeeRow" hidden><dt>CoachNow fee</dt><dd id="sumFee">—</dd></div>
+              <div id="sumFeeRow" hidden><dt>CoachNear fee</dt><dd id="sumFee">—</dd></div>
             @endif
           </dl>
           <div class="book-mode" id="bookMode" role="radiogroup" aria-label="Session type" hidden>
@@ -161,15 +161,15 @@
             </div>
             <div class="book-players__names" id="bookPlayerNames"></div>
             @if (($convenienceFee ?? 0) > 0)
-              <p class="book-hint">One CoachNow fee per session, no matter how many players you add.</p>
+              <p class="book-hint">One CoachNear fee per session, no matter how many players you add.</p>
             @endif
           </div>
           <p class="book-error" id="bookError" hidden></p>
           @if (($convenienceFee ?? 0) > 0)
           <div id="bookPayPanel" class="book-pay-panel" hidden>
-            <p class="book-hint" id="bookPayHint">Pay the CoachNow fee by card. You pay your coach directly for the sessions.</p>
+            <p class="book-hint" id="bookPayHint">Pay the CoachNear fee by card. You pay your coach directly for the sessions.</p>
             <div id="bookStripeMount" class="book-stripe-mount"></div>
-            <p class="book-hint">You can save your card so you only enter it once. Stripe stores it securely; CoachNow never sees the card number.</p>
+            <p class="book-hint">You can save your card so you only enter it once. Stripe stores it securely; CoachNear never sees the card number.</p>
             <button type="button" class="book-btn" id="bookPayConfirmBtn">Pay &amp; book</button>
             <button type="button" class="book-link" id="bookPayCancelBtn">Cancel payment</button>
           </div>

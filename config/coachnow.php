@@ -5,6 +5,14 @@ return [
     'max_video_upload_kb' => (int) env('MAX_VIDEO_UPLOAD_KB', 102400), // 100 MB
     'admin_email' => env('MAIL_ADMIN_ADDRESS', env('MAIL_FROM_ADDRESS', 'support@coachnow.com')),
     'mail_logo_url' => env('MAIL_LOGO_URL'),
+    // CoachNear rebrand: the main address, and old addresses whose page visits redirect to it.
+    'domain' => [
+        'canonical_host' => env('COACHNOW_CANONICAL_HOST'),
+        'redirect_hosts' => array_values(array_filter(array_map(
+            fn ($host) => strtolower(trim($host)),
+            explode(',', (string) env('COACHNOW_REDIRECT_HOSTS', ''))
+        ))),
+    ],
     // Shown in the footer and on the Contact page. Leave the phone empty to hide it.
     'contact' => [
         'email' => env('COACHNOW_CONTACT_EMAIL', env('MAIL_ADMIN_ADDRESS', env('MAIL_FROM_ADDRESS'))),
@@ -61,7 +69,7 @@ return [
     'subscription' => [
         // Parent "Family membership": books Open Group Sessions, coach reports + skill progress, text alerts.
         'price' => (float) env('COACHNOW_PARENT_SUBSCRIPTION_PRICE', 10),
-        'name' => env('COACHNOW_PARENT_SUBSCRIPTION_NAME', 'CoachNow Family Membership'),
+        'name' => env('COACHNOW_PARENT_SUBSCRIPTION_NAME', 'CoachNear Family Membership'),
         // false = everyone can use member features (handy while testing); the fee waiver still needs a membership.
         'gate_features' => filter_var(env('COACHNOW_GATE_MEMBER_FEATURES', true), FILTER_VALIDATE_BOOL),
     ],
@@ -69,16 +77,16 @@ return [
     'payments' => [
         // When true: no Stripe. Bookings and memberships are samples (testing only).
         'sample_mode' => filter_var(env('COACHNOW_SAMPLE_PAYMENTS', false), FILTER_VALIDATE_BOOL),
-        // Families pay the coach directly. The per-session CoachNow booking fee was removed in
+        // Families pay the coach directly. The per-session CoachNear booking fee was removed in
         // December 2026 at Lee's request (0 = no fee anywhere). The code stays only so fees
         // already paid can still be refunded.
         'convenience_fee' => (float) env('COACHNOW_CONVENIENCE_FEE', 0),
         // Old launch offer for that fee. Empty = no offer.
         'fee_waived_until' => env('COACHNOW_FEE_WAIVED_UNTIL'),
         // Parents may cancel direct/group bookings up to this many hours before start. The coach
-        // handles any session money; the CoachNow fee is non-refundable when the parent cancels.
+        // handles any session money; the CoachNear fee is non-refundable when the parent cancels.
         'cancel_cutoff_hours' => (int) env('COACHNOW_CANCEL_CUTOFF_HOURS', 24),
-        // Give the CoachNow fee back when the coach is the one who cancels.
+        // Give the CoachNear fee back when the coach is the one who cancels.
         'refund_fee_on_coach_cancel' => filter_var(env('COACHNOW_REFUND_FEE_ON_COACH_CANCEL', true), FILTER_VALIDATE_BOOL),
     ],
 ];

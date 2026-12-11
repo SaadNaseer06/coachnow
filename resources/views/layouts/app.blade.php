@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="{{ asset('assets/favicon-32.png') }}" sizes="32x32">
   <link rel="icon" type="image/png" href="{{ asset('assets/favicon-192.png') }}" sizes="192x192">
   <link rel="apple-touch-icon" href="{{ asset('assets/apple-touch-icon.png') }}">
-  <title>@yield('title', 'CoachNow')</title>
+  <title>@yield('title', 'CoachNear')</title>
   <meta name="description" content="@yield('meta_description', 'Discover and book vetted local soccer coaches tailored to your skill level, age group, and schedule.')">
   @stack('meta')
 

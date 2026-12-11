@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
 
 /**
- * Book Now: parents pay the coach directly. CoachNow charges non-members its fee per session,
+ * Book Now: parents pay the coach directly. CoachNear charges non-members its fee per session,
  * and this makes sure a paid fee always ends in a booking or a refund.
  */
 class BookingCheckoutService
@@ -115,7 +115,7 @@ class BookingCheckoutService
     }
 
     /**
-     * Start paying the CoachNow fee. Members and free sessions owe nothing, so they book without it.
+     * Start paying the CoachNear fee. Members and free sessions owe nothing, so they book without it.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -143,7 +143,7 @@ class BookingCheckoutService
         $intent = $this->stripe->createFeePaymentIntent(
             $user,
             $feeCents,
-            'CoachNow booking fee: '.$count.' session'.($count === 1 ? '' : 's').' with '.$coach->display_name,
+            'CoachNear booking fee: '.$count.' session'.($count === 1 ? '' : 's').' with '.$coach->display_name,
             [
                 'purpose' => 'booking_fee',
                 'user_id' => (string) $user->id,

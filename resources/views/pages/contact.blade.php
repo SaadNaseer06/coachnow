@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'CoachNow - Contact')
-@section('meta_description', 'Get in touch with the CoachNow team about finding a coach or joining the platform.')
+@section('title', 'CoachNear - Contact')
+@section('meta_description', 'Get in touch with the CoachNear team about finding a coach or joining the platform.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">
@@ -14,7 +14,7 @@
       <div class="max-w-[1506px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 w-full relative z-10">
         <div class="hero-fade-target inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-xs sm:text-sm font-medium tracking-[0.01em] uppercase mb-4 shadow-[0_4px_14px_rgba(218,2,12,0.3)]" style="--hero-delay:40ms">GET IN TOUCH</div>
         <h1 class="hero-fade-target max-w-[900px] text-4xl sm:text-5xl md:text-[3.2rem] lg:text-[3.5rem] font-medium tracking-[0.01em] text-white leading-none mb-4" style="--hero-delay:110ms">Let's Connect and Get You Moving</h1>
-        <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[680px] leading-[1.55] font-light" style="--hero-delay:180ms">Have a question about finding a coach, joining CoachNow, or becoming a founding coach? Send us a message.</p>
+        <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[680px] leading-[1.55] font-light" style="--hero-delay:180ms">Have a question about finding a coach, joining CoachNear, or becoming a founding coach? Send us a message.</p>
       </div>
     </section>
     <section class="py-20 lg:py-24 bg-white motion-section">
@@ -37,7 +37,7 @@
           <div class="rounded-[14px] bg-brand-red text-white p-6 flex flex-col justify-between motion-item motion-from-left">
             <div>
               <h3 class="text-[20px] font-medium leading-tight mb-2">Have A Question?</h3>
-              <p class="text-[12px] text-white/85 leading-[1.55] mb-6">We're here to help you find the right next step with CoachNow.</p>
+              <p class="text-[12px] text-white/85 leading-[1.55] mb-6">We're here to help you find the right next step with CoachNear.</p>
               <div class="space-y-4 text-[13px]">
                 @if (config('coachnow.contact.phone'))
                 <div><div class="text-white/70 text-[11px] uppercase tracking-wide mb-1">Phone</div><a href="tel:{{ preg_replace('/[^0-9+]/', '', config('coachnow.contact.phone')) }}">{{ config('coachnow.contact.phone') }}</a></div>

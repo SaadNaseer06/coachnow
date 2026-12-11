@@ -13,7 +13,7 @@
 
 ## Next step: arrange payment
 
-Contact {{ $coachName }} to arrange payment, including any deposit. They'll confirm your place once it's received. CoachNow doesn't handle this payment.
+Contact {{ $coachName }} to arrange payment, including any deposit. They'll confirm your place once it's received. CoachNear doesn't handle this payment.
 
 - Email: {{ $session->hostCoach?->user?->email ?? 'Not provided' }}
 - Phone: {{ $session->hostCoach?->user?->phone ?: 'Not provided' }}

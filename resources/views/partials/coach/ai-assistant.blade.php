@@ -1,7 +1,7 @@
 <aside class="coach-ai" id="coachAi">
   <div class="coach-ai__brand">
     <span class="coach-ai__pulse"></span>
-    <p class="coach-ai__label">CoachNow AI</p>
+    <p class="coach-ai__label">CoachNear AI</p>
   </div>
   <h2 class="coach-ai__title">Training Assistant</h2>
   <p class="coach-ai__intro">Type a few keywords — like <em>improve first touch</em> — and the assistant drafts a professional report. Edit anything before saving or sharing.</p>

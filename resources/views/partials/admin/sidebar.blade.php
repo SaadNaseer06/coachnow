@@ -1,6 +1,6 @@
 <aside class="admin-sidebar" id="adminSidebar">
   <a href="{{ route('admin.dashboard') }}" class="admin-brand">
-    <img src="{{ asset('assets/logo.png') }}" alt="CoachNow">
+    <img src="{{ asset('assets/logo.png') }}" alt="CoachNear">
     <span class="admin-brand-label">Admin console</span>
   </a>
 

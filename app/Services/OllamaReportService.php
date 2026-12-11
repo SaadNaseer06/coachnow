@@ -103,7 +103,7 @@ class OllamaReportService
         $age = trim((string) ($context['age'] ?? ''));
 
         $system = <<<'PROMPT'
-You are an elite youth sports coach writing professional post-session development reports for CoachNow.
+You are an elite youth sports coach writing professional post-session development reports for CoachNear.
 Write clear, encouraging, specific coaching language. Avoid fluff, emojis, and markdown.
 Ground the report in the coach's own notes about wins and work-ons — expand and polish them, do not invent unrelated topics.
 Always return ONLY valid JSON with these exact keys:

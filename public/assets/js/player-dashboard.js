@@ -264,7 +264,7 @@
 
     const message = (playerName ? `Cancel ${playerName}’s place? The other players stay booked. ` : 'Cancel this booking? ')
       + 'Your coach will be notified. If you’ve already paid them, contact them about a refund.'
-      + (fee ? ` The $${fee} CoachNow fee is non-refundable.` : '');
+      + (fee ? ` The $${fee} CoachNear fee is non-refundable.` : '');
     const confirmed = window.CoachNowDialog?.confirm
       ? await window.CoachNowDialog.confirm({
           title: playerName ? `Cancel ${playerName}?` : 'Cancel booking?',

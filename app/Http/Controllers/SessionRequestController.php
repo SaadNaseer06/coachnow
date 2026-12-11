@@ -267,7 +267,7 @@ class SessionRequestController extends Controller
         // launch window, then subscribed coaches only. Direct requests/bookings are always allowed.
         if (! $session->isTargeted() && ! $coach->hasMarketplaceAccess()) {
             return response()->json([
-                'message' => 'Open coach requests require a CoachNow subscription with marketplace access. You can still accept requests sent directly to you and take direct bookings.',
+                'message' => 'Open coach requests require a CoachNear subscription with marketplace access. You can still accept requests sent directly to you and take direct bookings.',
             ], 403);
         }
 

@@ -1,4 +1,4 @@
-/* Shared CoachNow dialog (replaces window.alert / confirm) */
+/* Shared CoachNear dialog (replaces window.alert / confirm) */
 .cn-dialog {
   position: fixed;
   inset: 0;

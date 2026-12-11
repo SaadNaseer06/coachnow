@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'CoachNow - FAQ')
-@section('meta_description', 'Answers to common questions about finding coaches, booking sessions, and joining CoachNow.')
+@section('title', 'CoachNear - FAQ')
+@section('meta_description', 'Answers to common questions about finding coaches, booking sessions, and joining CoachNear.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">
@@ -14,13 +14,13 @@
       <div class="max-w-[1506px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 w-full relative z-10">
         <div class="hero-fade-target inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-xs sm:text-sm font-medium tracking-[0.01em] uppercase mb-4 shadow-[0_4px_14px_rgba(218,2,12,0.3)]" style="--hero-delay:40ms">FAQ</div>
         <h1 class="hero-fade-target max-w-[900px] text-4xl sm:text-5xl md:text-[3.2rem] lg:text-[3.5rem] font-medium tracking-[0.01em] text-white leading-none mb-4" style="--hero-delay:110ms">Questions, Answered Clearly</h1>
-        <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[680px] leading-[1.55] font-light" style="--hero-delay:180ms">Everything you need to know about finding coaches, booking sessions, and joining the CoachNow community.</p>
+        <p class="hero-fade-target text-[13px] sm:text-[14px] lg:text-[15px] text-zinc-200/90 max-w-[680px] leading-[1.55] font-light" style="--hero-delay:180ms">Everything you need to know about finding coaches, booking sessions, and joining the CoachNear community.</p>
       </div>
     </section>    <section id="faq" class="py-20 lg:py-24 bg-[#F6F6F6] motion-section">
       <div class="max-w-[900px] mx-auto px-6 sm:px-8 lg:px-12">
         <div class="space-y-3 motion-item motion-soft-up">
             <div class="faq-item">
-              <button type="button" aria-expanded="false"><span>How does CoachNow work?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+              <button type="button" aria-expanded="false"><span>How does CoachNear work?</span><span class="faq-icon" aria-hidden="true">+</span></button>
               <div class="faq-body"><p>Search by location, sport, and session type, compare coach profiles and ratings, then book a time that fits your schedule.</p></div>
             </div>
             <div class="faq-item">
@@ -33,18 +33,18 @@
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>What sports are available?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-              <div class="faq-body"><p>CoachNow currently focuses on soccer, futsal, and performance training, with more options planned as the community grows.</p></div>
+              <div class="faq-body"><p>CoachNear currently focuses on soccer, futsal, and performance training, with more options planned as the community grows.</p></div>
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>How do payments work?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-              <div class="faq-body"><p>You pay your coach directly for sessions, for example by Venmo or cash. After you book, you’ll see how your coach likes to be paid. CoachNow doesn’t add a booking fee. The optional Family Membership is ${{ number_format((float) config('coachnow.subscription.price', 10), 0) }} per month and lets you book Open Group Sessions, see coach reports and get text alerts.</p></div>
+              <div class="faq-body"><p>You pay your coach directly for sessions, for example by Venmo or cash. After you book, you’ll see how your coach likes to be paid. CoachNear doesn’t add a booking fee. The optional Family Membership is ${{ number_format((float) config('coachnow.subscription.price', 10), 0) }} per month and lets you book Open Group Sessions, see coach reports and get text alerts.</p></div>
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>What about cancellations and refunds?</span><span class="faq-icon" aria-hidden="true">+</span></button>
               <div class="faq-body"><p>You can cancel a Book Now booking from your dashboard up to {{ (int) config('coachnow.payments.cancel_cutoff_hours', 24) }} hours before it starts. Because you pay your coach directly, refunds for session payments are handled by your coach.</p></div>
             </div>
             <div class="faq-item">
-              <button type="button" aria-expanded="false"><span>Can I become a coach on CoachNow?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+              <button type="button" aria-expanded="false"><span>Can I become a coach on CoachNear?</span><span class="faq-icon" aria-hidden="true">+</span></button>
               <div class="faq-body"><p>Absolutely. Apply through Become a Coach, share your experience and availability, and join the founding coaching community.</p></div>
             </div>
         </div>

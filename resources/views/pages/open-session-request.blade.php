@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', ($session->session_type ?: 'Requested session').' in '.($session->location?->name ?? $session->location_name).' | CoachNow')
-@section('meta_description', 'Join a requested session on CoachNow — '.($session->sport ?: 'training').' in '.($session->location?->name ?? $session->location_name).'.')
+@section('title', ($session->session_type ?: 'Requested session').' in '.($session->location?->name ?? $session->location_name).' | CoachNear')
+@section('meta_description', 'Join a requested session on CoachNear — '.($session->sport ?: 'training').' in '.($session->location?->name ?? $session->location_name).'.')
 @section('body_class', 'book-flow')
 
 @push('styles')
@@ -73,9 +73,9 @@
         </div>
         <p class="book-hint" style="margin-top:1rem">
           @if ($waiting)
-            No payment through CoachNow. Once a coach accepts, they’ll set the price and you’ll arrange payment directly with them.
+            No payment through CoachNear. Once a coach accepts, they’ll set the price and you’ll arrange payment directly with them.
           @else
-            You pay the coach directly, including any deposit. CoachNow doesn’t collect this payment. Your place is held once the coach confirms you.
+            You pay the coach directly, including any deposit. CoachNear doesn’t collect this payment. Your place is held once the coach confirms you.
           @endif
         </p>
       </div>

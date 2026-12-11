@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Choose a new password | CoachNow')
-@section('meta_description', 'Choose a new password for your CoachNow account.')
+@section('title', 'Choose a new password | CoachNear')
+@section('meta_description', 'Choose a new password for your CoachNear account.')
 
 @push('styles')
   {{-- The address holds the reset token, so don't pass it on or index it. --}}

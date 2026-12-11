@@ -26,7 +26,7 @@
 <header id="siteHeader" class="site-header fixed top-0 left-0 w-full z-50">
   <div class="site-header__inner max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-[auto_1fr_auto] items-center gap-3 md:gap-4">
     <a href="{{ route('home') }}" class="flex items-center group shrink-0 justify-self-start">
-      <img src="{{ asset('assets/logo.png') }}" alt="CoachNow Logo" class="site-header__logo h-9 md:h-10 w-auto object-contain transition-all duration-300">
+      <img src="{{ asset('assets/logo.png') }}" alt="CoachNear Logo" class="site-header__logo h-9 md:h-10 w-auto object-contain transition-all duration-300">
     </a>
 
     <nav class="site-header__nav hidden lg:flex items-center justify-self-center rounded-full p-1" aria-label="Primary">

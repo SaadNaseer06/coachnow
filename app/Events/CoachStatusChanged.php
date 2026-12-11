@@ -56,7 +56,7 @@ class CoachStatusChanged implements ShouldBroadcastNow
                 'active' => 'An admin approved your profile. Athletes can now discover and book you.',
                 'paused' => 'An admin paused your profile. You’re hidden from Find a Coach until reactivated.',
                 'pending' => 'Your profile was set back to pending. Finish any missing details and wait for approval.',
-                default => 'Your CoachNow listing status is now '.$this->status.'.',
+                default => 'Your CoachNear listing status is now '.$this->status.'.',
             },
             'profile_url' => route('coach.profile'),
             'dashboard_url' => route('coach.dashboard'),

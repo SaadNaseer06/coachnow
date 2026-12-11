@@ -2,10 +2,10 @@
   <div class="max-w-[1220px] mx-auto px-6 sm:px-8 lg:px-12 xl:px-16">
     <div class="grid grid-cols-1 lg:grid-cols-[0.95fr_1.35fr] gap-8 lg:gap-12 items-center pb-9 border-b border-white/10 motion-item motion-soft-up">
       <a href="{{ route('home') }}" class="inline-flex items-center">
-        <img src="{{ asset('assets/logo.png') }}" alt="CoachNow Logo" class="h-10 lg:h-11 w-auto object-contain">
+        <img src="{{ asset('assets/logo.png') }}" alt="CoachNear Logo" class="h-10 lg:h-11 w-auto object-contain">
       </a>
       <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 lg:justify-end">
-        <div class="text-[14px] lg:text-[15px] font-semibold leading-[1.55] shrink-0">Stay Connected<br>With CoachNow</div>
+        <div class="text-[14px] lg:text-[15px] font-semibold leading-[1.55] shrink-0">Stay Connected<br>With CoachNear</div>
         <form onsubmit="return false;" class="flex w-full sm:w-[470px] gap-3">
           <input type="email" placeholder="Enter Your E-mail Address *" class="min-w-0 flex-1 h-11 rounded-[7px] bg-[#302D2D] border border-white/5 px-4 text-[12px] lg:text-[13px] text-white placeholder:text-zinc-300 outline-none focus:border-brand-red transition-colors">
           <button type="submit" class="h-11 px-8 rounded-[7px] bg-brand-red hover:bg-brand-red-hover text-[12px] lg:text-[13px] font-medium transition-colors">Subscribe</button>
@@ -15,7 +15,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.3fr_.78fr_.78fr_1.12fr] gap-0 border-b border-white/10">
       <div class="py-10 lg:pr-10 lg:border-r border-white/10 motion-item motion-soft-up" style="--motion-delay:100ms">
-        <p class="text-[12px] lg:text-[13px] text-zinc-400 leading-[1.85] max-w-[320px]">CoachNow helps athletes and families discover trusted local coaches, compare training options, and book sessions that fit their goals and schedules.</p>
+        <p class="text-[12px] lg:text-[13px] text-zinc-400 leading-[1.85] max-w-[320px]">CoachNear helps athletes and families discover trusted local coaches, compare training options, and book sessions that fit their goals and schedules.</p>
         <div class="flex gap-2.5 mt-6">
           <a href="#" aria-label="Facebook" class="w-8 h-8 rounded-[7px] border border-zinc-600 text-white flex items-center justify-center text-[13px] font-semibold hover:bg-brand-red hover:border-brand-red transition-all">f</a>
           <a href="#" aria-label="X" class="w-8 h-8 rounded-[7px] border border-zinc-600 text-white flex items-center justify-center text-[12px] hover:bg-brand-red hover:border-brand-red transition-all">𝕏</a>
@@ -39,7 +39,7 @@
       <div class="py-10 lg:px-10 lg:border-r border-white/10 motion-item motion-soft-up" style="--motion-delay:270ms">
         <h4 class="text-[14px] lg:text-[15px] font-semibold mb-5">Company</h4>
         <ul class="space-y-3 text-[12px] lg:text-[13px] text-zinc-400">
-          <li><a href="{{ route('about') }}" class="hover:text-white transition-colors">About CoachNow</a></li>
+          <li><a href="{{ route('about') }}" class="hover:text-white transition-colors">About CoachNear</a></li>
           <li><a href="{{ route('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
           <li><a href="{{ route('faq') }}" class="hover:text-white transition-colors">FAQ</a></li>
           <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
@@ -63,7 +63,7 @@
     </div>
 
     <div class="pt-6 text-center text-[11px] lg:text-[12px] text-zinc-300 motion-item motion-soft-up" style="--motion-delay:440ms">
-      © 2026 <span class="text-brand-red font-medium">CoachNow.</span> All Rights Reserved. Design by <a href="https://texaswebstudio.co/" target="_blank" rel="noopener noreferrer" class="text-brand-red font-medium hover:underline">Texas Web Studio</a>
+      © 2026 <span class="text-brand-red font-medium">CoachNear.</span> All Rights Reserved. Design by <a href="https://texaswebstudio.co/" target="_blank" rel="noopener noreferrer" class="text-brand-red font-medium hover:underline">Texas Web Studio</a>
     </div>
   </div>
 </footer>

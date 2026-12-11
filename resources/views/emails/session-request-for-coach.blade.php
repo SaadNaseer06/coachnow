@@ -39,7 +39,7 @@ View and accept the request
 The first coach to accept hosts the session.@unless ($session->location_id) When you accept, you choose the field and confirm the start time.@endunless The family’s contact details are shared once you accept.
 
 @unless ($sentToYou)
-You’re getting this because you coach {{ filled($session->sport) ? $session->sport : 'this sport' }}{{ $townName ? ' in '.$townName : ' nearby' }} on CoachNow.
+You’re getting this because you coach {{ filled($session->sport) ? $session->sport : 'this sport' }}{{ $townName ? ' in '.$townName : ' nearby' }} on CoachNear.
 @endunless
 
 Thanks,<br>

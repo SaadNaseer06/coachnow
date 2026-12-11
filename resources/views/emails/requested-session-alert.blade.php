@@ -1,7 +1,7 @@
 <x-mail::message>
 # New requested session in {{ $areaName }}
 
-A family just requested a{{ filled($session->sport) ? ' '.$session->sport : '' }} group session in your area and is looking for more players. You're hearing first because you're a CoachNow member.
+A family just requested a{{ filled($session->sport) ? ' '.$session->sport : '' }} group session in your area and is looking for more players. You're hearing first because you're a CoachNear member.
 
 - Session type: {{ $session->session_type }}
 @if (filled($session->sport))

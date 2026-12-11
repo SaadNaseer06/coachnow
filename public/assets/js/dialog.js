@@ -14,7 +14,7 @@
     root.innerHTML = `
       <div class="cn-dialog__backdrop" data-cn-dialog-dismiss></div>
       <div class="cn-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="cnDialogTitle">
-        <p class="cn-dialog__eyebrow" data-cn-dialog-eyebrow>CoachNow</p>
+        <p class="cn-dialog__eyebrow" data-cn-dialog-eyebrow>CoachNear</p>
         <h2 class="cn-dialog__title" id="cnDialogTitle" data-cn-dialog-title>Notice</h2>
         <p class="cn-dialog__message" data-cn-dialog-message></p>
         <div class="cn-dialog__actions">
@@ -55,7 +55,7 @@
   function open({
     title = 'Notice',
     message = '',
-    eyebrow = 'CoachNow',
+    eyebrow = 'CoachNear',
     confirmLabel = 'OK',
     cancelLabel = null,
   } = {}) {
@@ -93,7 +93,7 @@
       return open({
         title: options?.title || 'Notice',
         message: options?.message || '',
-        eyebrow: options?.eyebrow || 'CoachNow',
+        eyebrow: options?.eyebrow || 'CoachNear',
         confirmLabel: options?.confirmLabel || 'Got it',
       });
     },
@@ -109,7 +109,7 @@
       return open({
         title: options?.title || 'Please confirm',
         message: options?.message || '',
-        eyebrow: options?.eyebrow || 'CoachNow',
+        eyebrow: options?.eyebrow || 'CoachNear',
         confirmLabel: options?.confirmLabel || 'Confirm',
         cancelLabel: options?.cancelLabel || 'Cancel',
       });

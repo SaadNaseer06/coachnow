@@ -21,7 +21,7 @@
     || ! empty($filters['age']);
 @endphp
 
-@section('title', 'CoachNow - Find a Coach Near You')
+@section('title', 'CoachNear - Find a Coach Near You')
 @section('meta_description', 'Search trusted local coaches near your city or ZIP, ordered by distance.')
 
 @push('styles')

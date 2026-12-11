@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'CoachNow - Find the Right Coach. Train With Confidence.')
+@section('title', 'CoachNear - Find the Right Coach. Train With Confidence.')
 @section('meta_description', 'Discover and book vetted local soccer coaches tailored to your skill level, age group, and schedule.')
 
 @push('styles')
@@ -508,7 +508,7 @@
           Join The Coaches Shaping The<br class="hidden md:block"> Future Of Local Coaching.
         </h2>
         <p class="mt-5 text-[14px] md:text-[15px] text-zinc-300 leading-[1.75] max-w-[900px] mx-auto">
-          CoachNow is creating a simpler way for athletes and families to discover trusted coaches in their community. By joining early, you can become part of the founding coaching community and help shape how local athletes connect with coaches, discover new training opportunities, and build lasting relationships. Get involved from the beginning and grow alongside a platform designed to make coaching more accessible, organized, and connected.
+          CoachNear is creating a simpler way for athletes and families to discover trusted coaches in their community. By joining early, you can become part of the founding coaching community and help shape how local athletes connect with coaches, discover new training opportunities, and build lasting relationships. Get involved from the beginning and grow alongside a platform designed to make coaching more accessible, organized, and connected.
         </p>
         <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
           <a href="{{ route('find-a-coach') }}" class="inline-flex items-center gap-3 px-6 py-3 rounded-full bg-brand-red hover:bg-brand-red-hover text-[14px] font-medium text-white transition-colors">Find a Coach
@@ -530,13 +530,13 @@
           <div class="flex flex-col justify-center py-2">
             <div class="inline-flex self-start items-center px-4 py-2 rounded-full bg-brand-red text-white text-[11px] lg:text-xs font-semibold uppercase mb-4">GET IN TOUCH</div>
             <h2 class="section-main-title text-[1.95rem] sm:text-[2.3rem] lg:text-[2.65rem] font-normal tracking-[-0.04em] text-[#191615] leading-[1.03] mb-3">Let’s Connect And<br>Get You Moving.</h2>
-            <p class="text-[13px] text-zinc-500 leading-[1.6] max-w-[430px]">Have a question about finding a coach, joining CoachNow, or becoming a founding coach? Send us a message and our team will be happy to help.</p>
+            <p class="text-[13px] text-zinc-500 leading-[1.6] max-w-[430px]">Have a question about finding a coach, joining CoachNear, or becoming a founding coach? Send us a message and our team will be happy to help.</p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-5 items-stretch mb-16">
           <div class="rounded-[14px] bg-brand-red text-white p-5 flex flex-col justify-between">
-            <div><h3 class="text-[20px] font-medium leading-tight mb-1">Have A Question?</h3><p class="text-[12px] text-white/85 leading-[1.55]">We’re here to help you find the right next step with CoachNow.</p></div>
+            <div><h3 class="text-[20px] font-medium leading-tight mb-1">Have A Question?</h3><p class="text-[12px] text-white/85 leading-[1.55]">We’re here to help you find the right next step with CoachNear.</p></div>
             <a href="{{ route('find-a-coach') }}" class="mt-5 inline-flex self-start items-center gap-2 px-4 py-2 rounded-full bg-white text-brand-red text-[12px] font-medium">Find a Coach
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
             </a>
@@ -594,7 +594,7 @@
           <div>
             <div class="inline-flex items-center px-4 py-2 rounded-full bg-brand-red text-white text-[11px] lg:text-xs font-semibold uppercase mb-5">ATHLETE &amp; FAMILY STORIES</div>
             <h2 class="section-main-title text-[1.95rem] sm:text-[2.3rem] lg:text-[2.65rem] font-normal tracking-[-0.04em] text-[#191615] leading-[1.22] mb-5">Designed Around<br>Better Coaching<br>And Development.</h2>
-            <p class="text-[13px] text-zinc-500 leading-[1.7] max-w-[430px]">CoachNow connects athletes and families with trusted local coaches, making it easier to discover the right training, book with confidence, and keep moving forward.</p>
+            <p class="text-[13px] text-zinc-500 leading-[1.7] max-w-[430px]">CoachNear connects athletes and families with trusted local coaches, making it easier to discover the right training, book with confidence, and keep moving forward.</p>
             <div class="mt-6 flex gap-2.5">
               <button id="testimonialPrev" type="button" aria-label="Previous testimonial" class="w-11 h-11 rounded-[10px] border border-[#191615] bg-white text-[#191615] hover:bg-brand-red hover:border-brand-red hover:text-white transition-all duration-200 flex items-center justify-center">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
@@ -612,11 +612,11 @@
                 <div class="flex items-start justify-between mb-6">
                   <img src="https://i.pravatar.cc/120?img=47" alt="Witri Widya Ning" class="w-14 h-14 rounded-full object-cover">
                   <div class="w-10 h-10 rounded-[8px] bg-brand-red flex items-center justify-center">
-                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNow rating icon" class="w-5 h-5 object-contain">
+                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNear rating icon" class="w-5 h-5 object-contain">
                   </div>
                 </div>
                 <div class="text-brand-red tracking-[.08em] text-[18px] mb-3">★★★★★</div>
-                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">Finding the right coach used to mean searching through endless recommendations. CoachNow makes it much easier to compare options and find training that fits our schedule.</p>
+                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">Finding the right coach used to mean searching through endless recommendations. CoachNear makes it much easier to compare options and find training that fits our schedule.</p>
                 <div class="text-[15px] font-semibold text-[#191615]">Witri Widya Ning</div>
                 <div class="text-[12px] text-brand-red mt-1">Client</div>
               </article>
@@ -625,11 +625,11 @@
                 <div class="flex items-start justify-between mb-6">
                   <img src="https://i.pravatar.cc/120?img=12" alt="Jack Harry" class="w-14 h-14 rounded-full object-cover">
                   <div class="w-10 h-10 rounded-[8px] bg-brand-red flex items-center justify-center">
-                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNow rating icon" class="w-5 h-5 object-contain">
+                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNear rating icon" class="w-5 h-5 object-contain">
                   </div>
                 </div>
                 <div class="text-brand-red tracking-[.08em] text-[18px] mb-3">★★★★★</div>
-                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">Finding the right coach used to mean searching through endless recommendations. CoachNow makes it much easier to compare options and find training that fits our schedule.</p>
+                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">Finding the right coach used to mean searching through endless recommendations. CoachNear makes it much easier to compare options and find training that fits our schedule.</p>
                 <div class="text-[15px] font-semibold text-[#191615]">Jack Harry</div>
                 <div class="text-[12px] text-brand-red mt-1">Client</div>
               </article>
@@ -638,7 +638,7 @@
                 <div class="flex items-start justify-between mb-6">
                   <img src="https://i.pravatar.cc/120?img=32" alt="Maya Carter" class="w-14 h-14 rounded-full object-cover">
                   <div class="w-10 h-10 rounded-[8px] bg-brand-red flex items-center justify-center">
-                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNow rating icon" class="w-5 h-5 object-contain">
+                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNear rating icon" class="w-5 h-5 object-contain">
                   </div>
                 </div>
                 <div class="text-brand-red tracking-[.08em] text-[18px] mb-3">★★★★★</div>
@@ -651,11 +651,11 @@
                 <div class="flex items-start justify-between mb-6">
                   <img src="https://i.pravatar.cc/120?img=68" alt="Daniel Reed" class="w-14 h-14 rounded-full object-cover">
                   <div class="w-10 h-10 rounded-[8px] bg-brand-red flex items-center justify-center">
-                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNow rating icon" class="w-5 h-5 object-contain">
+                    <img src="{{ asset("assets/SVG.svg") }}" alt="CoachNear rating icon" class="w-5 h-5 object-contain">
                   </div>
                 </div>
                 <div class="text-brand-red tracking-[.08em] text-[18px] mb-3">★★★★★</div>
-                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">CoachNow gave us a much clearer way to find the right training. The profiles and session details made it easy to choose with confidence.</p>
+                <p class="text-[14px] text-zinc-500 leading-[1.72] mb-4 flex-1">CoachNear gave us a much clearer way to find the right training. The profiles and session details made it easy to choose with confidence.</p>
                 <div class="text-[15px] font-semibold text-[#191615]">Daniel Reed</div>
                 <div class="text-[12px] text-brand-red mt-1">Client</div>
               </article>

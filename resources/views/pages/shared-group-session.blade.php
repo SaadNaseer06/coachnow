@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ($group->session_type ?: 'Group session').' with '.$coach->display_name.' | CoachNow')
+@section('title', ($group->session_type ?: 'Group session').' with '.$coach->display_name.' | CoachNear')
 @section('meta_description', 'Join this open group session with '.$coach->display_name.' — '.$meta['capacity_label'].'.')
 @section('body_class', 'book-flow')
 
@@ -13,7 +13,7 @@
       .($group->location ? ' · '.$group->location->name : '');
   @endphp
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="CoachNow">
+  <meta property="og:site_name" content="CoachNear">
   <meta property="og:title" content="{{ $ogTitle }}">
   <meta property="og:description" content="{{ $ogText }}">
   <meta property="og:url" content="{{ url()->current() }}">
@@ -64,7 +64,7 @@
             <span><strong>Booked:</strong> {{ $meta['booked_count'] }} of {{ $meta['max_players'] }}</span>
             <span><strong>Available spaces:</strong> {{ $meta['spots_remaining'] }}</span>
             @if($convenienceFee > 0)
-              <span><strong>CoachNow fee:</strong> ${{ number_format($convenienceFee, 0) }} for the session</span>
+              <span><strong>CoachNear fee:</strong> ${{ number_format($convenienceFee, 0) }} for the session</span>
             @endif
           </div>
         </div>
@@ -74,7 +74,7 @@
         <div class="book-summary">
           <h2>Join this session</h2>
           @if ($meta['joinable'])
-            <p class="book-hint" style="margin-bottom:1rem">{{ $meta['spots_remaining'] }} spot{{ $meta['spots_remaining'] === 1 ? '' : 's' }} left. Choose how many players on the next screen. You pay the coach directly{{ $convenienceFee > 0 ? ', plus one CoachNow fee for the session' : '' }}.</p>
+            <p class="book-hint" style="margin-bottom:1rem">{{ $meta['spots_remaining'] }} spot{{ $meta['spots_remaining'] === 1 ? '' : 's' }} left. Choose how many players on the next screen. You pay the coach directly{{ $convenienceFee > 0 ? ', plus one CoachNear fee for the session' : '' }}.</p>
             @auth
               @if(auth()->user()->isAthlete() && ! ($memberAccess ?? false))
                 {{-- Open Group Sessions are for Family members. --}}

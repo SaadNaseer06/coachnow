@@ -18,7 +18,7 @@ class WelcomeUserMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Welcome to CoachNow',
+            subject: 'Welcome to CoachNear',
         );
     }
 

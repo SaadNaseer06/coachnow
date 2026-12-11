@@ -34,7 +34,7 @@
   <article class="admin-kpi">
     <div class="admin-kpi-label">Booking fees (MTD)</div>
     <div class="admin-kpi-value">${{ $revenueMtd >= 1000 ? number_format($revenueMtd / 1000, 1).'k' : number_format($revenueMtd, 0) }}</div>
-    <div class="admin-kpi-trend flat">CoachNow fees paid by card</div>
+    <div class="admin-kpi-trend flat">CoachNear fees paid by card</div>
   </article>
 </section>
 
@@ -206,7 +206,7 @@
 <section class="admin-card">
   <div class="admin-card-header">
     <div>
-      <h2>Ready for CoachNow review</h2>
+      <h2>Ready for CoachNear review</h2>
       <p>High-rated active coaches flagged for Approved / Verified badges</p>
     </div>
     <a href="{{ route('admin.coaches', ['approval' => 'flagged']) }}" class="admin-btn admin-btn-ghost admin-btn-sm">Open queue</a>

@@ -49,7 +49,7 @@
     <div class="coach-deposit__card coach-adjust-card" role="dialog" aria-labelledby="coachAcceptTitle" aria-modal="true">
       <p class="coach-deposit__kicker">Accept &amp; host</p>
       <h3 id="coachAcceptTitle">Confirm where, when and your price</h3>
-      <p class="coach-deposit__copy">Everyone on the request is emailed the field and start time. Families pay you directly; CoachNow doesn’t collect it.</p>
+      <p class="coach-deposit__copy">Everyone on the request is emailed the field and start time. Families pay you directly; CoachNear doesn’t collect it.</p>
 
       <div class="coach-adjust-grid">
         <div class="coach-adjust-field coach-adjust-field--full" id="coachAcceptWhereField">

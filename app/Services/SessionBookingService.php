@@ -25,7 +25,7 @@ class SessionBookingService
 
     /**
      * Put a request's places on the coach's calendar. Families pay the coach directly, so
-     * CoachNow takes nothing here. The requester's booking holds the slot as pending while
+     * CoachNear takes nothing here. The requester's booking holds the slot as pending while
      * the coach waits for the deposit; other families get one once they're confirmed.
      */
     public function createFromAcceptedSession(SessionRequest $session, Coach $coach): void
@@ -77,7 +77,7 @@ class SessionBookingService
                 'max_players' => $group?->max_players,
             ];
 
-            // Sessions paid through CoachNow before this flow keep their payment record.
+            // Sessions paid through CoachNear before this flow keep their payment record.
             if ($existing?->payment_status === 'paid') {
                 continue;
             }
@@ -276,7 +276,7 @@ class SessionBookingService
     }
 
     /**
-     * Families pay the coach directly. CoachNow only charges non-members its fee, per session
+     * Families pay the coach directly. CoachNear only charges non-members its fee, per session
      * (never per player), and nothing on free sessions.
      *
      * @return array{sessions: int, session_amount: float, fee_per_session: float, convenience_fee: float, total: float}
@@ -379,7 +379,7 @@ class SessionBookingService
 
     /**
      * Book several 1-on-1 sessions in one checkout (picked dates, or a weekly series).
-     * The CoachNow fee is recorded on every session.
+     * The CoachNear fee is recorded on every session.
      *
      * @param  list<array{date: string, time: string, location_id: int, duration_minutes?: int}>  $slots
      * @return list<Booking>
@@ -416,7 +416,7 @@ class SessionBookingService
 
     /**
      * Price for one family on a public group: per-player price × players for the coach,
-     * plus one CoachNow fee (it's one session).
+     * plus one CoachNear fee (it's one session).
      *
      * @return array{price_per_player: float, sessions: int, session_amount: float, fee_per_session: float, convenience_fee: float, total: float}
      */
@@ -482,7 +482,7 @@ class SessionBookingService
 
     /**
      * Parent books one or more players onto a public group session in one transaction.
-     * It's one session, so the CoachNow fee is recorded once, on the first player's booking.
+     * It's one session, so the CoachNear fee is recorded once, on the first player's booking.
      *
      * @param  list<string>  $playerNames
      * @return list<Booking>
@@ -586,7 +586,7 @@ class SessionBookingService
     }
 
     /**
-     * One booking per player; the CoachNow fee is recorded once, on the first booking.
+     * One booking per player; the CoachNear fee is recorded once, on the first booking.
      *
      * @param  list<string>  $playerNames
      * @return list<Booking>
@@ -1104,7 +1104,7 @@ class SessionBookingService
 
     /**
      * Parent cancels one player's booking. The coach handles any session money paid to them,
-     * and the CoachNow fee stays. Frees the group spot if any.
+     * and the CoachNear fee stays. Frees the group spot if any.
      */
     public function cancelByAthlete(User $athlete, Booking $booking): void
     {
@@ -1119,7 +1119,7 @@ class SessionBookingService
     }
 
     /**
-     * The coach cancelled, so the family shouldn't lose the CoachNow fee. A problem at Stripe
+     * The coach cancelled, so the family shouldn't lose the CoachNear fee. A problem at Stripe
      * never blocks the cancellation; it's logged for the admin to refund by hand.
      *
      * @param  iterable<Booking>  $bookings  Bookings that were just cancelled.
@@ -1186,7 +1186,7 @@ class SessionBookingService
 
     /**
      * Coach cancels every upcoming session in a parent's weekly series. The coach sorts out any
-     * session money directly; the CoachNow fees for those sessions are refunded.
+     * session money directly; the CoachNear fees for those sessions are refunded.
      *
      * @return array{cancelled: list<Booking>, refunded: float}
      */

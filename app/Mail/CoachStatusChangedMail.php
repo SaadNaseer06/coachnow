@@ -21,9 +21,9 @@ class CoachStatusChangedMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = match ($this->status) {
-            'active' => 'Your CoachNow profile is live',
-            'paused' => 'Your CoachNow profile was paused',
-            default => 'Your CoachNow application status changed',
+            'active' => 'Your CoachNear profile is live',
+            'paused' => 'Your CoachNear profile was paused',
+            default => 'Your CoachNear application status changed',
         };
 
         return new Envelope(subject: $subject);

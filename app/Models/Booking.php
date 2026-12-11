@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 class Booking extends Model
 {
-    /** Session money is between the family and the coach; CoachNow never takes it. */
+    /** Session money is between the family and the coach; CoachNear never takes it. */
     public const PAID_DIRECTLY = 'direct';
 
     /** @use HasFactory<\Database\Factories\BookingFactory> */

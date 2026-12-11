@@ -38,7 +38,7 @@ class PasswordResetController extends Controller
 
         return back()
             ->withInput()
-            ->with('status', 'If that email has a CoachNow account, we’ve sent a link to reset the password. It can take a few minutes, so check your spam folder too.');
+            ->with('status', 'If that email has a CoachNear account, we’ve sent a link to reset the password. It can take a few minutes, so check your spam folder too.');
     }
 
     public function showReset(Request $request, string $token): View

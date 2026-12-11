@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Forgot password | CoachNow')
-@section('meta_description', 'Reset the password for your CoachNow account.')
+@section('title', 'Forgot password | CoachNear')
+@section('meta_description', 'Reset the password for your CoachNear account.')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/find-a-coach.css') }}">

@@ -607,7 +607,7 @@
     const lines = [];
     const buttons = [];
     if (contact.email) {
-      buttons.push(`<a class="msg-coach__btn msg-coach__btn--primary" href="mailto:${escapeHtml(contact.email)}?subject=${encodeURIComponent('CoachNow session')}">Message Coach</a>`);
+      buttons.push(`<a class="msg-coach__btn msg-coach__btn--primary" href="mailto:${escapeHtml(contact.email)}?subject=${encodeURIComponent('CoachNear session')}">Message Coach</a>`);
     }
     if (phone) {
       buttons.push(`<a class="msg-coach__btn${contact.email ? '' : ' msg-coach__btn--primary'}" href="sms:${escapeHtml(phone)}">${contact.email ? 'Text' : 'Message Coach'}</a>`);

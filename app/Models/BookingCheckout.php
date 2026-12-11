@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One CoachNow fee checkout for a Book Now booking.
+ * One CoachNear fee checkout for a Book Now booking.
  */
 class BookingCheckout extends Model
 {

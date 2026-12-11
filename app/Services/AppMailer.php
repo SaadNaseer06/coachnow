@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Every CoachNow email goes through here. Booking emails also trigger the matching text
+ * Every CoachNear email goes through here. Booking emails also trigger the matching text
  * (TextAlerts decides who gets one: opted-in Family members, and coaches if switched on).
  */
 class AppMailer
@@ -296,7 +296,7 @@ class AppMailer
      * The coach cancelled a session: one email per family, for sessions that haven't happened yet.
      *
      * @param  list<Booking>  $cancelled
-     * @param  array<int, float>  $refunds  CoachNow fee refunded, by booking id.
+     * @param  array<int, float>  $refunds  CoachNear fee refunded, by booking id.
      */
     public function notifyCoachCancelled(array $cancelled, array $refunds): void
     {

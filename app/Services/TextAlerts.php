@@ -22,7 +22,7 @@ class TextAlerts
     /** Sent once when someone turns texts on: the consent confirmation carriers expect. */
     public function welcome(User $user): void
     {
-        $this->text($user, 'CoachNow: Text alerts are on for your bookings, 24-hour reminders, cancellations and changes. '.self::OPT_IN_LINE, 'opt_in');
+        $this->text($user, 'CoachNear: Text alerts are on for your bookings, 24-hour reminders, cancellations and changes. '.self::OPT_IN_LINE, 'opt_in');
     }
 
     /**
@@ -41,14 +41,14 @@ class TextAlerts
         $sessions = collect($bookings)->unique(fn (Booking $b) => $b->session_date?->toDateString().' '.$b->session_time)->count();
 
         $this->text($parent, $sessions > 1
-            ? "CoachNow: Booked! {$sessions} sessions for {$players} with {$coach}, starting {$this->when($first)}.{$this->where($first)}"
-            : "CoachNow: Booked! {$players} with {$coach}, {$this->when($first)}.{$this->where($first)} Ref {$first->reference}.",
+            ? "CoachNear: Booked! {$sessions} sessions for {$players} with {$coach}, starting {$this->when($first)}.{$this->where($first)}"
+            : "CoachNear: Booked! {$players} with {$coach}, {$this->when($first)}.{$this->where($first)} Ref {$first->reference}.",
             'booking_confirmed');
 
         $coachUser = $first->coach?->user;
         if ($coachUser) {
             $what = $sessions > 1 ? "{$sessions} sessions starting {$this->when($first)}" : $this->when($first);
-            $this->text($coachUser, "CoachNow: New booking - {$players} ({$parent->name}), {$what}.{$this->where($first)}", 'coach_new_booking');
+            $this->text($coachUser, "CoachNear: New booking - {$players} ({$parent->name}), {$what}.{$this->where($first)}", 'coach_new_booking');
         }
     }
 
@@ -59,12 +59,12 @@ class TextAlerts
         $coach = $booking->coach?->display_name ?? 'your coach';
 
         if ($booking->athlete) {
-            $this->text($booking->athlete, "CoachNow: You cancelled {$player}'s session with {$coach} on {$this->when($booking)}.", 'booking_cancelled');
+            $this->text($booking->athlete, "CoachNear: You cancelled {$player}'s session with {$coach} on {$this->when($booking)}.", 'booking_cancelled');
         }
 
         if ($booking->coach?->user) {
             $parent = $booking->athlete?->name ? " ({$booking->athlete->name})" : '';
-            $this->text($booking->coach->user, "CoachNow: {$player}{$parent} cancelled the session on {$this->when($booking)}.", 'coach_booking_cancelled');
+            $this->text($booking->coach->user, "CoachNear: {$player}{$parent} cancelled the session on {$this->when($booking)}.", 'coach_booking_cancelled');
         }
     }
 
@@ -81,7 +81,7 @@ class TextAlerts
         }
 
         $coach = $first->coach?->display_name ?? 'Your coach';
-        $this->text($first->athlete, "CoachNow: {$coach} cancelled {$this->names($family)}'s session on {$this->when($first)}. Check your email for details.", 'coach_cancelled');
+        $this->text($first->athlete, "CoachNear: {$coach} cancelled {$this->names($family)}'s session on {$this->when($first)}. Check your email for details.", 'coach_cancelled');
     }
 
     /** @param  list<Booking>  $cancelled */
@@ -95,7 +95,7 @@ class TextAlerts
         $count = count($cancelled);
         $coach = $first->coach?->display_name ?? 'Your coach';
         $sessions = $count === 1 ? 'weekly session' : "{$count} weekly sessions";
-        $this->text($first->athlete, "CoachNow: {$coach} cancelled {$this->names(collect($cancelled))}'s {$sessions}, starting {$this->when($first)}. Check your email for details.", 'series_cancelled');
+        $this->text($first->athlete, "CoachNear: {$coach} cancelled {$this->names(collect($cancelled))}'s {$sessions}, starting {$this->when($first)}. Check your email for details.", 'series_cancelled');
     }
 
     /**
@@ -114,8 +114,8 @@ class TextAlerts
             || substr((string) $oldTime, 0, 5) !== substr((string) $first->session_time, 0, 5);
 
         $body = $timeChanged
-            ? "CoachNow: {$coach} moved {$players}'s session from {$this->whenOf($oldDate, $oldTime)} to {$this->when($first)}.{$this->where($first)}"
-            : "CoachNow: New location for {$players}'s session on {$this->when($first)}:".($this->where($first) ?: ' to be confirmed by your coach.');
+            ? "CoachNear: {$coach} moved {$players}'s session from {$this->whenOf($oldDate, $oldTime)} to {$this->when($first)}.{$this->where($first)}"
+            : "CoachNear: New location for {$players}'s session on {$this->when($first)}:".($this->where($first) ?: ' to be confirmed by your coach.');
 
         $this->text($first->athlete, $body, 'session_rescheduled');
     }
@@ -127,7 +127,7 @@ class TextAlerts
         $where = \App\Mail\SessionRequestForCoachMail::locationLabel($session);
         $link = \App\Mail\SessionRequestForCoachMail::acceptUrl($session);
 
-        $this->text($coach, "CoachNow: New {$sport}coach request - {$session->session_type}, {$session->whenLabel()} at {$where}. View & accept: {$link}", 'coach_new_request');
+        $this->text($coach, "CoachNear: New {$sport}coach request - {$session->session_type}, {$session->whenLabel()} at {$where}. View & accept: {$link}", 'coach_new_request');
     }
 
     /** A coach took on a session request: the families on it hear straight away. */
@@ -135,7 +135,7 @@ class TextAlerts
     {
         $coach = $session->hostCoach?->display_name ?? 'A coach';
         $where = $session->location?->name ?? $session->location_name;
-        $this->text($parent, "CoachNow: {$coach} accepted request {$session->reference}: {$session->whenLabel()}".($where ? " at {$where}" : '').'. Check your email to arrange payment.', 'request_accepted');
+        $this->text($parent, "CoachNear: {$coach} accepted request {$session->reference}: {$session->whenLabel()}".($where ? " at {$where}" : '').'. Check your email to arrange payment.', 'request_accepted');
     }
 
     /** A member hears first about a new requested group session in their area. */
@@ -145,13 +145,13 @@ class TextAlerts
         $area = $session->areaTown()?->name ?? $session->location_city;
         $link = route('open-session-request', $session->reference, absolute: true);
 
-        $this->text($member, "CoachNow: New requested {$sport}group session".($area ? " in {$area}" : '')." - {$session->whenLabel()}. View & join: {$link}", 'requested_session_alert');
+        $this->text($member, "CoachNear: New requested {$sport}group session".($area ? " in {$area}" : '')." - {$session->whenLabel()}. View & join: {$link}", 'requested_session_alert');
     }
 
     public function placeConfirmed(SessionRequest $session, User $parent): void
     {
         $coach = $session->hostCoach?->display_name ?? 'Your coach';
-        $this->text($parent, "CoachNow: {$coach} confirmed your place on {$session->whenLabel()}.".($session->location_name ? " {$session->location_name}." : ''), 'place_confirmed');
+        $this->text($parent, "CoachNear: {$coach} confirmed your place on {$session->whenLabel()}.".($session->location_name ? " {$session->location_name}." : ''), 'place_confirmed');
     }
 
     /**
@@ -184,7 +184,7 @@ class TextAlerts
 
             foreach ($slot->filter($bookedAhead)->groupBy('athlete_id') as $family) {
                 $parent = $family->first()->athlete;
-                if ($parent && $this->text($parent, "CoachNow reminder: {$this->names($family)} has a session with {$first->coach?->display_name} {$this->relativeWhen($first, $now)}.{$this->where($first)}", 'reminder')) {
+                if ($parent && $this->text($parent, "CoachNear reminder: {$this->names($family)} has a session with {$first->coach?->display_name} {$this->relativeWhen($first, $now)}.{$this->where($first)}", 'reminder')) {
                     $sent++;
                 }
             }
@@ -198,7 +198,7 @@ class TextAlerts
                 ->whereNotNull('reminder_texted_at')
                 ->exists();
             if ($coachUser && ! $alreadyReminded && $slot->contains($bookedAhead)
-                && $this->text($coachUser, "CoachNow reminder: session {$this->relativeWhen($first, $now)} with {$this->names($slot)}.{$this->where($first)}", 'coach_reminder')) {
+                && $this->text($coachUser, "CoachNear reminder: session {$this->relativeWhen($first, $now)} with {$this->names($slot)}.{$this->where($first)}", 'coach_reminder')) {
                 $sent++;
             }
 

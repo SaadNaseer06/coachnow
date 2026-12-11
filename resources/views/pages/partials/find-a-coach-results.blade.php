@@ -119,7 +119,7 @@
               <x-founding-badge />
             @endif
             @if ($coach->isCoachNowApproved())
-              <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border border-brand-red/50 bg-brand-red/15 text-[10px] text-white font-medium">CoachNow Approved</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border border-brand-red/50 bg-brand-red/15 text-[10px] text-white font-medium">CoachNear Approved</span>
             @endif
             @if ($coach->isCoachNowVerified())
               <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border border-white/40 bg-white/5 text-[10px] text-zinc-200 font-medium">Profile Verified</span>

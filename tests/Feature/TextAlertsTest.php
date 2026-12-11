@@ -110,7 +110,7 @@ class TextAlertsTest extends TestCase
 
         $texts = $this->textsTo($member);
         $this->assertCount(1, $texts);
-        $this->assertStringContainsString('CoachNow: Booked! Maria Member with Casey Coach, Mon Nov 30 at 4:00 PM. Sommers Bend.', $texts[0]);
+        $this->assertStringContainsString('CoachNear: Booked! Maria Member with Casey Coach, Mon Nov 30 at 4:00 PM. Sommers Bend.', $texts[0]);
         $record = TextMessage::query()->where('user_id', $member->id)->sole();
         $this->assertSame('+19515550100', $record->to);
         $this->assertSame(TextMessage::LOGGED, $record->status, 'test mode only records the text');
@@ -178,7 +178,7 @@ class TextAlertsTest extends TestCase
         $this->assertSame(0, $texts->sendReminders(Carbon::parse('2026-11-29 16:30')), 'only once');
 
         $reminder = collect($this->textsTo($member))->last();
-        $this->assertSame('CoachNow reminder: Maria Member has a session with Casey Coach tomorrow (Mon Nov 30) at 4:00 PM. Sommers Bend.', $reminder);
+        $this->assertSame('CoachNear reminder: Maria Member has a session with Casey Coach tomorrow (Mon Nov 30) at 4:00 PM. Sommers Bend.', $reminder);
         $this->assertNotNull($booking->fresh()->reminder_texted_at);
     }
 
@@ -260,7 +260,7 @@ class TextAlertsTest extends TestCase
         $this->book($member, '2026-12-07');
 
         Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://api.twilio.com/2010-04-01/Accounts/AC123/Messages.json'
-            && $r['To'] === '+19515550100' && $r['From'] === '+18885550100' && str_starts_with($r['Body'], 'CoachNow: Booked!')
+            && $r['To'] === '+19515550100' && $r['From'] === '+18885550100' && str_starts_with($r['Body'], 'CoachNear: Booked!')
             && $r->hasHeader('Authorization', 'Basic '.base64_encode('AC123:secret')));
         $this->assertSame(['sent', 'failed'], TextMessage::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame('SM111', TextMessage::query()->orderBy('id')->value('provider_sid'));
@@ -297,6 +297,6 @@ class TextAlertsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/texts')->assertOk()
             ->assertSee('Test mode')->assertSee('Maria Member')->assertSee('(951) ***-0100')
-            ->assertSee('CoachNow: Booked!')->assertDontSee('555-0100');
+            ->assertSee('CoachNear: Booked!')->assertDontSee('555-0100');
     }
 }

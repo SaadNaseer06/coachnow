@@ -205,7 +205,7 @@
         <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-accept-request>Accept &amp; host</button>
         <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-decline-request>Decline</button>
       </div>
-      <p class="coach-req-card__hint">Accept to confirm the field, start time and your price. You and the family arrange payment directly; CoachNow doesn’t collect it.</p>
+      <p class="coach-req-card__hint">Accept to confirm the field, start time and your price. You and the family arrange payment directly; CoachNear doesn’t collect it.</p>
     @else
       <p class="coach-req-card__hint">View only — this request is waiting for {{ $isTargeted && $preferredCoach !== '' ? $preferredCoach : 'a coach' }} to accept.</p>
     @endif

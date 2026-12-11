@@ -449,7 +449,7 @@ class BookNowDirectPaymentTest extends TestCase
         Mail::assertSent(BookingConfirmedMail::class, function ($m) {
             $html = $m->render();
 
-            return str_contains($html, 'Venmo @casey-coach') && str_contains($html, '$40.00 directly') && str_contains($html, 'CoachNow fee paid by card: $2.00');
+            return str_contains($html, 'Venmo @casey-coach') && str_contains($html, '$40.00 directly') && str_contains($html, 'CoachNear fee paid by card: $2.00');
         });
         Mail::assertSent(CoachNewBookingMail::class, function ($m) {
             $html = $m->render();
@@ -463,8 +463,8 @@ class BookNowDirectPaymentTest extends TestCase
 
     public function test_the_booking_page_and_faq_explain_the_new_payments(): void
     {
-        $this->actingAs($this->parent)->get('/book/casey')->assertOk()->assertSee('data-convenience-fee="2"', false)->assertSee('You pay Casey Coach directly')->assertSee('One CoachNow fee per session');
-        $this->actingAs($this->family('Mia Member', member: true))->get('/book/casey')->assertOk()->assertSee('data-member="1"', false)->assertDontSee('One CoachNow fee per session');
+        $this->actingAs($this->parent)->get('/book/casey')->assertOk()->assertSee('data-convenience-fee="2"', false)->assertSee('You pay Casey Coach directly')->assertSee('One CoachNear fee per session');
+        $this->actingAs($this->family('Mia Member', member: true))->get('/book/casey')->assertOk()->assertSee('data-member="1"', false)->assertDontSee('One CoachNear fee per session');
         $this->get('/faq')->assertOk()->assertSee('You pay your coach directly')->assertDontSee('processed securely through the platform');
     }
 
@@ -477,6 +477,6 @@ class BookNowDirectPaymentTest extends TestCase
         $admin->forceFill(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin', 'email_verified_at' => now()])->save();
 
         $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Booking fees (MTD)')->assertViewHas('revenueMtd', 6.0);
-        $this->get('/admin/bookings')->assertOk()->assertSee('CoachNow fee')->assertSee('Refunded');
+        $this->get('/admin/bookings')->assertOk()->assertSee('CoachNear fee')->assertSee('Refunded');
     }
 }

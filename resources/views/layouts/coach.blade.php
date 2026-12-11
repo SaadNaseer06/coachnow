@@ -6,7 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" href="{{ asset('assets/favicon.ico') }}" sizes="any">
   <link rel="icon" type="image/svg+xml" href="{{ asset('assets/favicon.svg') }}">
-  <title>@yield('title', 'Coach Dashboard') · CoachNow</title>
+  <title>@yield('title', 'Coach Dashboard') · CoachNear</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

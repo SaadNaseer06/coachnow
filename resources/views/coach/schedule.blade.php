@@ -734,7 +734,7 @@
               <div class="sched-share-link__row">
                 <input type="text" class="admin-input" id="manageShareUrl" readonly value="">
                 <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" id="manageShareCopy">Copy</button>
-                <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-share-group data-share-input="manageShareUrl" data-share-title="Open group session on CoachNow" data-share-text="Spots open in my group session — book on CoachNow">Share</button>
+                <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-share-group data-share-input="manageShareUrl" data-share-title="Open group session on CoachNear" data-share-text="Spots open in my group session — book on CoachNear">Share</button>
               </div>
               <p class="sched-public-toggle__hint">Send this link on Instagram, Facebook, or text so parents can join the open spots.</p>
             </div>
@@ -1001,7 +1001,7 @@
         @if (\App\Models\Coach::freeMarketplaceActive())
           Open marketplace requests are free for all coaches during launch{{ \App\Models\Coach::freeMarketplaceEndsAt() ? ' (until '.\App\Models\Coach::freeMarketplaceEndsAt()->format('M j, Y').')' : '' }}. Direct Book works on every plan.
         @else
-          Open marketplace requests need a CoachNow subscription. Direct Book works on every active plan.
+          Open marketplace requests need a CoachNear subscription. Direct Book works on every active plan.
         @endif
       </p>
     </div>

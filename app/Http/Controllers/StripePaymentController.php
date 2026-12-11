@@ -27,7 +27,7 @@ class StripePaymentController extends Controller
     }
 
     /**
-     * Start paying the CoachNow fee for a Book Now booking. The session itself is paid to the coach.
+     * Start paying the CoachNear fee for a Book Now booking. The session itself is paid to the coach.
      */
     public function createBookingIntent(Request $request, StripeService $stripe, BookingCheckoutService $checkouts): JsonResponse
     {
@@ -94,8 +94,8 @@ class StripePaymentController extends Controller
 
             return response()->json([
                 'message' => trim(($checkout->message ?: 'That time is no longer available.').' '.($checkout->status === BookingCheckout::REFUNDED
-                    ? "Your {$fee} CoachNow fee has been refunded."
-                    : "Your {$fee} CoachNow fee will be refunded.")),
+                    ? "Your {$fee} CoachNear fee has been refunded."
+                    : "Your {$fee} CoachNear fee will be refunded.")),
             ], 422);
         }
 
