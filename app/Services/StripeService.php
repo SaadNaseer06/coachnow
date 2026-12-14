@@ -225,7 +225,8 @@ class StripeService
         $user->forceFill([
             'stripe_subscription_id' => $subscription->id,
             'subscription_status' => (string) $subscription->status,
-            'subscription_ends_at' => $periodEnd ? \Illuminate\Support\Carbon::createFromTimestamp((int) $periodEnd) : null,
+            // Saved in the site's own time zone, like every other date, so the date shown is Stripe's.
+            'subscription_ends_at' => $periodEnd ? \Illuminate\Support\Carbon::createFromTimestamp((int) $periodEnd, config('app.timezone')) : null,
             'subscription_cancel_at_period_end' => (bool) ($subscription->cancel_at_period_end ?? false),
         ])->save();
 

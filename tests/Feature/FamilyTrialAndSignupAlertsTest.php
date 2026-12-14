@@ -139,6 +139,22 @@ class FamilyTrialAndSignupAlertsTest extends TestCase
             ->assertDontSee('data-membership-trial', false);
     }
 
+    public function test_stripe_renewal_dates_are_saved_in_the_sites_own_time(): void
+    {
+        $family = $this->athlete(['stripe_subscription_id' => 'sub_paused_123', 'membership_email_sent_for' => 'sub_paused_123']);
+        $ends = Carbon::parse('2027-03-14 23:59:59', config('app.timezone'));
+
+        app(StripeService::class)->applySubscription(\Stripe\Subscription::constructFrom([
+            'id' => 'sub_paused_123', 'customer' => 'cus_123', 'status' => 'trialing', 'cancel_at_period_end' => false,
+            'current_period_end' => $ends->getTimestamp(), 'metadata' => ['user_id' => (string) $family->id],
+        ]));
+
+        $family->refresh();
+        $this->assertSame('2027-03-14 23:59:59', $family->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertTrue($family->hasPaidMembership());
+        $this->actingAs($family)->get(route('player-dashboard'))->assertSee('Next billing date: Mar 14, 2027');
+    }
+
     public function test_coaches_get_no_family_trial(): void
     {
         $this->post(route('register.store'), [
