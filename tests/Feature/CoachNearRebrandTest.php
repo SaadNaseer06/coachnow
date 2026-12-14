@@ -59,6 +59,29 @@ class CoachNearRebrandTest extends TestCase
         $this->get('https://coach-near.com/about')->assertOk();
     }
 
+    public function test_plain_http_on_the_new_address_goes_to_https(): void
+    {
+        config([
+            'coachnow.domain.canonical_host' => 'coach-near.com',
+            'coachnow.domain.redirect_hosts' => ['coachnow.online'],
+        ]);
+
+        $this->get('http://coach-near.com/training-near-you?type=camp')
+            ->assertStatus(301)
+            ->assertRedirect('https://coach-near.com/training-near-you?type=camp');
+        $this->get('https://coach-near.com/faq')->assertOk();
+
+        // If the server ever hides HTTPS from PHP, a request on port 443 still isn't redirected (no loop).
+        $request = \Illuminate\Http\Request::create('http://coach-near.com/faq');
+        $request->server->set('SERVER_PORT', '443');
+        $response = (new \App\Http\Middleware\RedirectToCanonicalHost)->handle($request, fn () => response('served'));
+        $this->assertSame('served', $response->getContent());
+
+        // Posts are never redirected.
+        $response = $this->postJson('http://coach-near.com/api/stripe/webhook', ['type' => 'ping']);
+        $this->assertNotContains($response->getStatusCode(), [301, 302, 307, 308]);
+    }
+
     public function test_posts_to_the_old_address_are_not_redirected(): void
     {
         config([
