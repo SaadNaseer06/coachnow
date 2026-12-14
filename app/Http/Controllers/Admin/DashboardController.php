@@ -549,7 +549,7 @@ class DashboardController extends Controller
     {
         abort_unless($athlete->role === User::ROLE_ATHLETE, 404);
 
-        if ($athlete->hasActiveSubscription() && filled($athlete->stripe_subscription_id) && ! $athlete->subscription_cancel_at_period_end) {
+        if ($athlete->hasPaidMembership() && filled($athlete->stripe_subscription_id) && ! $athlete->subscription_cancel_at_period_end) {
             return back()->with('error', $athlete->name.' has a paid membership that is still renewing. Cancel it first, then remove the account.');
         }
 

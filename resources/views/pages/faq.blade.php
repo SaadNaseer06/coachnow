@@ -37,7 +37,7 @@
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>How do payments work?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-              <div class="faq-body"><p>You pay your coach directly for sessions, for example by Venmo or cash. After you book, you’ll see how your coach likes to be paid. CoachNear doesn’t add a booking fee. The optional Family Membership is ${{ number_format((float) config('coachnow.subscription.price', 10), 0) }} per month and lets you book Open Group Sessions, see coach reports and get text alerts.</p></div>
+              <div class="faq-body"><p>You pay your coach directly for sessions, for example by Venmo or cash. After you book, you’ll see how your coach likes to be paid. CoachNear doesn’t add a booking fee. The optional Family Membership is ${{ number_format((float) config('coachnow.subscription.price', 10), 0) }} per month and lets you book Open Group Sessions, see coach reports and get text alerts. New families get it free for their first {{ (int) config('coachnow.subscription.trial_days', 90) }} days.</p></div>
             </div>
             <div class="faq-item">
               <button type="button" aria-expanded="false"><span>What about cancellations and refunds?</span><span class="faq-icon" aria-hidden="true">+</span></button>

@@ -623,10 +623,17 @@
       {{-- Sidebar --}}
       <aside class="space-y-6 lg:space-y-7">
         {{-- Family membership --}}
-        @php($ms = ($membership ?? []) + ['active' => false, 'complimentary' => false, 'price' => 10, 'ends_at' => null, 'cancelling' => false])
+        @php($ms = ($membership ?? []) + ['active' => false, 'complimentary' => false, 'trial' => false, 'trial_ends_at' => null, 'price' => 10, 'ends_at' => null, 'cancelling' => false])
         <article id="membership" class="player-panel motion-item motion-soft-up {{ $ms['active'] ? '' : 'player-panel--accent' }}">
           <p class="player-section-kicker">Membership</p>
-          @if ($ms['complimentary'])
+          @if ($ms['trial'])
+            <h2 class="player-panel-title mb-2">Free trial · Family Member</h2>
+            <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-2" data-membership-trial>
+              Your free trial includes the full Family membership: Open Group Sessions, coach reports, text alerts and training alerts are on, with nothing to pay.
+            </p>
+            <p class="text-[13px] text-white font-semibold mb-2">Free until {{ $ms['trial_ends_at'] }}</p>
+            <p class="text-[12px] text-zinc-500 mb-0">After that you can keep these for ${{ number_format($ms['price'], 0) }}/month, or carry on with the free account. Booking a coach and requesting a coach stay free for everyone.</p>
+          @elseif ($ms['complimentary'])
             <h2 class="player-panel-title mb-2">Family Member</h2>
             <p class="text-[13px] text-zinc-400 leading-[1.65] font-light mb-0" data-membership-complimentary>
               Complimentary membership: Open Group Sessions, coach reports, text alerts and training alerts are on, with nothing to pay.

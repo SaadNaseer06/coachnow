@@ -93,7 +93,9 @@
                     <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm" style="white-space:nowrap" data-loading-text="Saving…">End complimentary</button>
                   </form>
                 @else
-                  @if ($athlete->hasActiveSubscription())
+                  @if ($athlete->isOnlyOnFreeTrial())
+                    <span class="admin-badge admin-badge-amber" style="white-space:nowrap" title="Full membership free until {{ $athlete->trial_ends_at->format('M j, Y') }}">Free trial · until {{ $athlete->trial_ends_at->format('M j') }}</span>
+                  @elseif ($athlete->hasActiveSubscription())
                     <span class="admin-badge admin-badge-green">Member</span>
                   @else
                     <span class="admin-badge admin-badge-zinc">Not a member</span>

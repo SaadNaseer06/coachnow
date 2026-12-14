@@ -9,6 +9,7 @@ use App\Mail\CoachPendingReviewMail;
 use App\Mail\CoachStatusChangedMail;
 use App\Mail\ContactMessageMail;
 use App\Mail\MembershipConfirmedMail;
+use App\Mail\NewSignupMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\RequestedSessionAlertMail;
 use App\Mail\SessionRequestAcceptedMail;
@@ -45,6 +46,25 @@ class AppMailer
     public function sendPasswordReset(User $user, string $token): void
     {
         $this->deliver($user->email, new PasswordResetMail($user, $token));
+    }
+
+    /** Lee, Dec 15: tell the owner about every new player and coach sign-up. */
+    public function notifyNewSignup(User $user): void
+    {
+        $setting = trim((string) config('coachnow.signup_alert_emails'));
+        if ($setting === '' || strtolower($setting) === 'off') {
+            return;
+        }
+
+        $addresses = collect(explode(',', $setting))
+            ->map(fn ($address) => trim($address))
+            ->filter(fn ($address) => filter_var($address, FILTER_VALIDATE_EMAIL))
+            ->reject(fn ($address) => strcasecmp($address, (string) $user->email) === 0)
+            ->unique(fn ($address) => strtolower($address));
+
+        foreach ($addresses as $address) {
+            $this->deliver($address, new NewSignupMail($user));
+        }
     }
 
     public function notifyAdminsOfPendingCoach(Coach $coach): void

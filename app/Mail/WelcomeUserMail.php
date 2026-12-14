@@ -30,6 +30,7 @@ class WelcomeUserMail extends Mailable
                 'name' => $this->user->name,
                 'role' => $this->user->role,
                 'dashboardUrl' => url($this->user->dashboardPath()),
+                'trialEnds' => $this->user->isOnFreeTrial() ? $this->user->trial_ends_at->format('F j, Y') : null,
             ],
         );
     }

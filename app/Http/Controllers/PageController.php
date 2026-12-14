@@ -542,6 +542,7 @@ class PageController extends Controller
 
         $mailer = app(AppMailer::class);
         $mailer->sendWelcome($user);
+        $mailer->notifyNewSignup($user);
         $coach = $user->coach ?? Coach::query()->where('user_id', $user->id)->first();
         if ($coach) {
             $mailer->notifyAdminsOfPendingCoach($coach);
@@ -903,6 +904,8 @@ class PageController extends Controller
             'membership' => [
                 'active' => $user->hasActiveSubscription(),
                 'complimentary' => $user->isComplimentaryMember(),
+                'trial' => $user->isOnlyOnFreeTrial(),
+                'trial_ends_at' => $user->trial_ends_at?->format('M j, Y'),
                 'ends_at' => $user->subscription_ends_at?->format('M j, Y'),
                 'cancelling' => (bool) $user->subscription_cancel_at_period_end,
                 'price' => (float) config('coachnow.subscription.price', 10),

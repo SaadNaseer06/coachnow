@@ -4,6 +4,9 @@ return [
     'ffmpeg_path' => env('FFMPEG_PATH'),
     'max_video_upload_kb' => (int) env('MAX_VIDEO_UPLOAD_KB', 102400), // 100 MB
     'admin_email' => env('MAIL_ADMIN_ADDRESS', env('MAIL_FROM_ADDRESS', 'support@coachnow.com')),
+    // Emailed about every new player and coach sign-up (comma-separated). Defaults to the
+    // contact email (Lee's). Set it to "off" to stop the emails.
+    'signup_alert_emails' => env('COACHNOW_SIGNUP_ALERT_EMAILS', env('COACHNOW_CONTACT_EMAIL')),
     'mail_logo_url' => env('MAIL_LOGO_URL'),
     // CoachNear rebrand: the main address, and old addresses whose page visits redirect to it.
     'domain' => [
@@ -70,6 +73,8 @@ return [
         // Parent "Family membership": books Open Group Sessions, coach reports + skill progress, text alerts.
         'price' => (float) env('COACHNOW_PARENT_SUBSCRIPTION_PRICE', 10),
         'name' => env('COACHNOW_PARENT_SUBSCRIPTION_NAME', 'CoachNear Family Membership'),
+        // New families get the full membership free for this many days after signing up (0 = no trial).
+        'trial_days' => (int) env('COACHNOW_FAMILY_TRIAL_DAYS', 90),
         // false = everyone can use member features (handy while testing); the fee waiver still needs a membership.
         'gate_features' => filter_var(env('COACHNOW_GATE_MEMBER_FEATURES', true), FILTER_VALIDATE_BOOL),
     ],

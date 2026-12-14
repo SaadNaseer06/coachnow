@@ -123,6 +123,11 @@ class AuthController extends Controller
                 'role' => $data['role'],
             ]);
 
+            if ($user->isAthlete()) {
+                // Lee, Dec 15: the full Family membership is free for the first 90 days.
+                $user->forceFill(['trial_ends_at' => User::newFamilyTrialEndsAt()])->save();
+            }
+
             if ($user->isCoach()) {
                 $displayName = str_starts_with(strtolower($data['name']), 'coach ')
                     ? $data['name']
@@ -149,6 +154,7 @@ class AuthController extends Controller
 
         $mailer = app(AppMailer::class);
         $mailer->sendWelcome($user);
+        $mailer->notifyNewSignup($user);
 
         if ($user->isCoach()) {
             $coach = $user->coach ?? Coach::query()->where('user_id', $user->id)->first();

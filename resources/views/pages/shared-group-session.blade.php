@@ -87,6 +87,9 @@
               @endif
             @else
               <a href="{{ route('login') }}?redirect={{ urlencode($bookUrl) }}" class="book-btn">Sign in to join</a>
+              @if ((int) config('coachnow.subscription.trial_days', 90) > 0)
+                <p class="book-hint" style="margin-top:.75rem">New to CoachNear? Families get Open Group Sessions free for their first {{ (int) config('coachnow.subscription.trial_days', 90) }} days.</p>
+              @endif
             @endauth
           @elseif ($meta['full'])
             <p class="book-error" style="display:block">This group session is full.</p>

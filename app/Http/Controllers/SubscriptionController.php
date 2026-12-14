@@ -20,6 +20,10 @@ class SubscriptionController extends Controller
         $returnTo = $this->returnPath($request->input('return_to'));
         $request->session()->put('membership.return_to', $returnTo);
 
+        if ($user->isOnlyOnFreeTrial()) {
+            return redirect($returnTo ?? route('player-dashboard'))->with('success', 'You’re on your free trial, so every member feature is already on. Nothing to pay until it ends on '.$user->trial_ends_at->format('M j, Y').'.');
+        }
+
         if ($user->hasActiveSubscription()) {
             return redirect($returnTo ?? route('player-dashboard'))->with('success', 'Your Family membership is already active.');
         }
@@ -90,6 +94,10 @@ class SubscriptionController extends Controller
 
         if ($user->isComplimentaryMember()) {
             return back()->with('success', 'Your membership is complimentary, so there’s nothing to cancel or pay.');
+        }
+
+        if ($user->isOnlyOnFreeTrial()) {
+            return back()->with('success', 'You’re on the free trial, so there’s nothing to cancel or pay.');
         }
 
         if ($stripe->enabled() && filled($user->stripe_subscription_id)) {

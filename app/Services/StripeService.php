@@ -240,7 +240,7 @@ class StripeService
      */
     private function confirmMembershipOnce(User $user, string $subscriptionId): void
     {
-        if (! $user->hasActiveSubscription()) {
+        if (! $user->hasPaidMembership()) {
             return;
         }
 

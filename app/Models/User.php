@@ -93,6 +93,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'subscription_ends_at' => 'datetime',
             'subscription_cancel_at_period_end' => 'boolean',
+            'trial_ends_at' => 'datetime',
             'membership_complimentary' => 'boolean',
             'membership_complimentary_until' => 'date',
             'last_login_at' => 'datetime',
@@ -103,20 +104,44 @@ class User extends Authenticatable
     }
 
     /**
-     * Family membership is active: complimentary, or paid (or trialing) and the current period
-     * hasn't ended. A membership cancelled "at period end" stays active until that date.
+     * Family membership benefits are on: complimentary, paid, or still in the free trial.
      */
     public function hasActiveSubscription(): bool
     {
-        if ($this->isComplimentaryMember()) {
-            return true;
-        }
+        return $this->isComplimentaryMember() || $this->hasPaidMembership() || $this->isOnFreeTrial();
+    }
 
+    /**
+     * A Stripe membership (active or trialing) whose current period hasn't ended. One cancelled
+     * "at period end" stays active until that date.
+     */
+    public function hasPaidMembership(): bool
+    {
         if (! in_array($this->subscription_status, ['active', 'trialing'], true)) {
             return false;
         }
 
         return $this->subscription_ends_at === null || $this->subscription_ends_at->isFuture();
+    }
+
+    /** The family's free 90 days (from sign-up) haven't run out. Nothing is charged during them. */
+    public function isOnFreeTrial(): bool
+    {
+        return $this->isAthlete() && $this->trial_ends_at !== null && $this->trial_ends_at->isFuture();
+    }
+
+    /** Free trial only: no paid or complimentary membership behind it. */
+    public function isOnlyOnFreeTrial(): bool
+    {
+        return $this->isOnFreeTrial() && ! $this->hasPaidMembership() && ! $this->isComplimentaryMember();
+    }
+
+    /** When a new family's free trial ends, or null when trials are switched off. */
+    public static function newFamilyTrialEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        $days = (int) config('coachnow.subscription.trial_days', 90);
+
+        return $days > 0 ? now()->addDays($days)->endOfDay() : null;
     }
 
     /** Family membership given free by an admin: never billed. Lasts until its end date, or for life. */
