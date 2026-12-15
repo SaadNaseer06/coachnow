@@ -196,6 +196,32 @@ class FamilyTrialAndSignupAlertsTest extends TestCase
         Mail::assertSent(NewSignupMail::class, 2);
     }
 
+    public function test_the_owner_gets_one_email_per_new_coach_not_two(): void
+    {
+        config(['coachnow.admin_email' => 'admin-inbox@example.test', 'coachnow.coaches.require_approval' => false]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Catalin Test', 'email' => 'catalin@example.test', 'phone' => '(951) 555-0188',
+            'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1',
+            'role' => 'coach', 'sport' => 'Soccer', 'specialty' => Coach::SPECIALTIES[0],
+            'experience' => Coach::EXPERIENCE_OPTIONS[0], 'bio' => 'Coach.',
+        ])->assertRedirect();
+
+        Mail::assertSent(NewSignupMail::class, 1);
+        Mail::assertNotSent(\App\Mail\CoachPendingReviewMail::class);
+
+        // With approval back on, the admin is still asked to review.
+        config(['coachnow.coaches.require_approval' => true]);
+        $this->post(route('logout'));
+        $this->post(route('register.store'), [
+            'name' => 'Waiting Coach', 'email' => 'waiting@example.test', 'phone' => '(951) 555-0189',
+            'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1',
+            'role' => 'coach', 'sport' => 'Soccer', 'specialty' => Coach::SPECIALTIES[0],
+            'experience' => Coach::EXPERIENCE_OPTIONS[0], 'bio' => 'Coach.',
+        ])->assertRedirect();
+        Mail::assertSent(\App\Mail\CoachPendingReviewMail::class, fn ($mail) => $mail->hasTo('admin-inbox@example.test') && ! $mail->live);
+    }
+
     public function test_signup_emails_can_be_switched_off(): void
     {
         config(['coachnow.signup_alert_emails' => 'off']);

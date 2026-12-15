@@ -51,28 +51,39 @@ class AppMailer
     /** Lee, Dec 15: tell the owner about every new player and coach sign-up. */
     public function notifyNewSignup(User $user): void
     {
-        $setting = trim((string) config('coachnow.signup_alert_emails'));
-        if ($setting === '' || strtolower($setting) === 'off') {
-            return;
-        }
-
-        $addresses = collect(explode(',', $setting))
-            ->map(fn ($address) => trim($address))
-            ->filter(fn ($address) => filter_var($address, FILTER_VALIDATE_EMAIL))
-            ->reject(fn ($address) => strcasecmp($address, (string) $user->email) === 0)
-            ->unique(fn ($address) => strtolower($address));
+        $addresses = self::signupAlertAddresses()
+            ->reject(fn ($address) => strcasecmp($address, (string) $user->email) === 0);
 
         foreach ($addresses as $address) {
             $this->deliver($address, new NewSignupMail($user));
         }
     }
 
+    /** Who gets the new sign-up email (empty when it's switched off). */
+    public static function signupAlertAddresses(): \Illuminate\Support\Collection
+    {
+        $setting = trim((string) config('coachnow.signup_alert_emails'));
+        if ($setting === '' || strtolower($setting) === 'off') {
+            return collect();
+        }
+
+        return collect(explode(',', $setting))
+            ->map(fn ($address) => trim($address))
+            ->filter(fn ($address) => filter_var($address, FILTER_VALIDATE_EMAIL))
+            ->unique(fn ($address) => strtolower($address))
+            ->values();
+    }
+
+    /**
+     * A new coach registered. The admin hears about it here only when the coach needs approving,
+     * or when no one gets the new sign-up email; otherwise that email already covers it.
+     */
     public function notifyAdminsOfPendingCoach(Coach $coach): void
     {
         $coach->loadMissing('user');
         $admin = (string) config('coachnow.admin_email');
 
-        if ($admin === '') {
+        if ($admin === '' || (! Coach::approvalRequired() && self::signupAlertAddresses()->isNotEmpty())) {
             return;
         }
 

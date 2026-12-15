@@ -128,6 +128,8 @@ class CoachGoesLiveTest extends TestCase
 
     public function test_signing_up_says_they_go_live_once_the_profile_is_done(): void
     {
+        // With no new sign-up email, the admin still hears about new coaches.
+        config(['coachnow.signup_alert_emails' => 'off']);
         $this->post('/register', [
             'name' => 'Gabe Rivera', 'email' => 'gabe-'.Str::random(5).'@example.test', 'phone' => '(951) 555-0142',
             'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'coach', 'sport' => User::SPORTS[0],
