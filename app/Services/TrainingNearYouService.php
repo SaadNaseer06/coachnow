@@ -34,7 +34,7 @@ class TrainingNearYouService
             ->whereIn('status', ['open', 'full'])
             ->whereDate('session_date', '>=', $from->toDateString())
             ->whereDate('session_date', '<=', $to->toDateString())
-            ->whereHas('coach', fn ($q) => $q->where('status', 'active'))
+            ->whereHas('coach', fn ($q) => $q->listed())
             // A group made from a family's request is listed as that request, never twice.
             ->whereDoesntHave('bookings', fn ($q) => $q->whereNotNull('session_request_id'))
             ->orderBy('session_date')
@@ -156,6 +156,10 @@ class TrainingNearYouService
      */
     public function coachOpportunities(Coach $coach, int $radiusMiles = 20, int $limit = 5): array
     {
+        if (! $coach->hasFullAccess()) {
+            return [];
+        }
+
         $coach->loadMissing(['location', 'towns']);
         // Primary park, else the coach's first town.
         $origin = $coach->originPoint();

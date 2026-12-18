@@ -229,6 +229,11 @@ class AppMailer
         $this->deliver($user->email, new MembershipConfirmedMail($user));
     }
 
+    public function sendCoachTrialEnding(Coach $coach): void
+    {
+        $this->deliver((string) $coach->user?->email, new \App\Mail\CoachTrialEndingMail($coach));
+    }
+
     /**
      * Parent receipt + coach alert for one checkout.
      *

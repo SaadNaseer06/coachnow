@@ -79,6 +79,27 @@ return [
         'gate_features' => filter_var(env('COACHNOW_GATE_MEMBER_FEATURES', true), FILTER_VALIDATE_BOOL),
     ],
 
+    'coach_plans' => [
+        // New coaches get Full Access free for this many days after signing up.
+        'trial_days' => (int) env('COACHNOW_COACH_TRIAL_DAYS', 90),
+        // Founding Coaches (marked in admin) keep Full Access free for life. Lee: the first 10.
+        'founding_limit' => (int) env('COACHNOW_FOUNDING_COACH_LIMIT', 10),
+        // Coaches are emailed this many days before their free trial ends.
+        'reminder_days' => (int) env('COACHNOW_COACH_TRIAL_REMINDER_DAYS', 7),
+        'standard' => [
+            'name' => 'Standard',
+            'price' => (float) env('COACHNOW_COACH_STANDARD_PRICE', 15),
+            'stripe_product' => env('COACHNOW_COACH_STANDARD_PRODUCT', 'coachnear_coach_standard'),
+            'summary' => 'Your Find a Coach profile, calendar, bookings, Open Group Sessions and player reports.',
+        ],
+        'full' => [
+            'name' => 'Full Access',
+            'price' => (float) env('COACHNOW_COACH_FULL_PRICE', 25),
+            'stripe_product' => env('COACHNOW_COACH_FULL_PRODUCT', 'coachnear_coach_full'),
+            'summary' => 'Everything in Standard, plus Request a Coach: see families’ requests near you, get alerts and accept them.',
+        ],
+    ],
+
     'payments' => [
         // When true: no Stripe. Bookings and memberships are samples (testing only).
         'sample_mode' => filter_var(env('COACHNOW_SAMPLE_PAYMENTS', false), FILTER_VALIDATE_BOOL),

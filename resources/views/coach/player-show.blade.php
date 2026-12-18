@@ -80,8 +80,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
     </span>
     <div>
-      <p class="coach-strip__label">Subscription</p>
-      <p class="coach-strip__value">{{ $player['plan_status'] }} · Renews {{ $player['plan_renews'] }}</p>
+      <p class="coach-strip__label">Family membership</p>
+      <p class="coach-strip__value">{{ $player['plan_status'] }}</p>
     </div>
   </div>
 </section>

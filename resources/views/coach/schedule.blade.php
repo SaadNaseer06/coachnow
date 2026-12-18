@@ -998,10 +998,10 @@
   </div>
 
       <p class="avail-note">
-        @if (\App\Models\Coach::freeMarketplaceActive())
-          Open marketplace requests are free for all coaches during launch{{ \App\Models\Coach::freeMarketplaceEndsAt() ? ' (until '.\App\Models\Coach::freeMarketplaceEndsAt()->format('M j, Y').')' : '' }}. Direct Book works on every plan.
+        @if ($coach->hasFullAccess())
+          Request a Coach is on for you: families’ requests near you show on your dashboard. Book Now works on every plan.
         @else
-          Open marketplace requests need a CoachNear subscription. Direct Book works on every active plan.
+          Request a Coach is part of Full Access. Book Now and Open Group Sessions work on Standard.
         @endif
       </p>
     </div>

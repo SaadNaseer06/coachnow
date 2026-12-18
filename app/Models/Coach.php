@@ -43,6 +43,7 @@ class Coach extends Model
         'Speed & Agility',
     ];
 
+    /** Old plan labels (the plan column). Billing now uses subscription_plan; see PAID_PLANS. */
     public const PLANS = [
         'founding' => 'Founding Coach — Free',
         'trial' => 'Free Trial',
@@ -50,9 +51,6 @@ class Coach extends Model
         'plus' => 'Plus (legacy)',
         'premium' => 'Premium Plan',
     ];
-
-    /** Plans that can accept open marketplace session requests */
-    public const MARKETPLACE_PLANS = ['founding', 'trial', 'plus', 'premium'];
 
     public const EXPERIENCE_OPTIONS = [
         '1-3 years',
@@ -135,6 +133,10 @@ class Coach extends Model
             'verified_at' => 'datetime',
             'approved_at' => 'datetime',
             'founding_coach_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
+            'trial_reminder_sent_at' => 'datetime',
+            'subscription_ends_at' => 'datetime',
+            'subscription_cancel_at_period_end' => 'boolean',
             'last_active_at' => 'datetime',
             'photo_zoom' => 'float',
             'photo_focus_x' => 'float',
@@ -150,6 +152,8 @@ class Coach extends Model
             if (! filled($coach->slug) && filled($coach->display_name)) {
                 $coach->slug = static::uniqueSlugFromName($coach->display_name);
             }
+
+            $coach->trial_ends_at ??= static::newCoachTrialEndsAt();
         });
 
         static::updating(function (Coach $coach) {
@@ -311,20 +315,119 @@ class Coach extends Model
         return $this->hasMany(CoachGroupSession::class);
     }
 
-    public function isPlusPlan(): bool
+    /** The two paid coach plans (Lee, Dec 15): Standard keeps the profile live, Full Access adds Request a Coach. */
+    public const PAID_PLANS = ['standard', 'full'];
+
+    /** @return array{name: string, price: float, stripe_product: string, summary: string} */
+    public static function paidPlan(string $plan): array
     {
-        return in_array($this->plan ?? 'standard', self::MARKETPLACE_PLANS, true);
+        return (array) config('coachnow.coach_plans.'.$plan);
+    }
+
+    public static function paidPlanName(string $plan): string
+    {
+        return (string) (self::paidPlan($plan)['name'] ?? ucfirst($plan));
+    }
+
+    /** "$15/month" */
+    public static function paidPlanPrice(string $plan): string
+    {
+        return '$'.number_format((float) (self::paidPlan($plan)['price'] ?? 0), 0).'/month';
+    }
+
+    /** When a new coach's free Full Access ends, or null when trials are switched off. */
+    public static function newCoachTrialEndsAt(): ?Carbon
+    {
+        $days = (int) config('coachnow.coach_plans.trial_days', 90);
+
+        return $days > 0 ? now()->addDays($days)->endOfDay() : null;
+    }
+
+    public static function foundingLimit(): int
+    {
+        return max(0, (int) config('coachnow.coach_plans.founding_limit', 10));
+    }
+
+    /** The coach's 90 free days haven't run out. Nothing is charged during them. */
+    public function isOnFreeTrial(): bool
+    {
+        return $this->trial_ends_at !== null && $this->trial_ends_at->isFuture();
+    }
+
+    /** Paying (or in Stripe's trial before the first charge) for Standard or Full Access, optionally one of them. */
+    public function hasPaidPlan(?string $plan = null): bool
+    {
+        if (! in_array($this->subscription_status, ['active', 'trialing'], true)
+            || ! in_array($this->subscription_plan, self::PAID_PLANS, true)) {
+            return false;
+        }
+
+        if ($this->subscription_ends_at !== null && ! $this->subscription_ends_at->isFuture()) {
+            return false;
+        }
+
+        return $plan === null || $this->subscription_plan === $plan;
+    }
+
+    /** Free for life (Founding Coach) or for a while (admin's complimentary membership). */
+    public function hasFreeFullAccess(): bool
+    {
+        return $this->isFoundingCoach() || (bool) $this->user?->hasComplimentaryMembership();
+    }
+
+    /** Everything, including Request a Coach: founding, complimentary, free trial or paying for Full Access. */
+    public function hasFullAccess(): bool
+    {
+        return $this->hasFreeFullAccess() || $this->isOnFreeTrial() || $this->hasPaidPlan('full');
+    }
+
+    /** Allowed on Find a Coach and Book Now: Full Access or Standard. */
+    public function hasListingAccess(): bool
+    {
+        return $this->hasFullAccess() || $this->hasPaidPlan('standard');
+    }
+
+    /** Families can find and book this coach: live profile and a plan (or trial) that covers it. */
+    public function isListed(): bool
+    {
+        return $this->status === 'active' && $this->hasListingAccess();
+    }
+
+    /** Request a Coach: see open requests, get alerts, be chosen by families and accept. */
+    public function hasMarketplaceAccess(): bool
+    {
+        return $this->hasFullAccess();
+    }
+
+    /** Coaches families can see. Same rule as isListed(), in SQL. */
+    public function scopeListed($query)
+    {
+        return $query->where('coaches.status', 'active')->where(fn ($q) => $q->hasPlanAccess(self::PAID_PLANS));
+    }
+
+    /** Listed coaches who also get Request a Coach. Same rule as hasFullAccess(), in SQL. */
+    public function scopeWithFullAccess($query)
+    {
+        return $query->where('coaches.status', 'active')->where(fn ($q) => $q->hasPlanAccess(['full']));
     }
 
     /**
-     * Can accept open marketplace requests: everyone during the free launch window,
-     * then only coaches on a marketplace plan. Direct bookings never need this.
+     * Founding, free trial, complimentary, or paying for one of these plans (whatever the status).
+     *
+     * @param  list<string>  $plans
      */
-    public function hasMarketplaceAccess(): bool
+    public function scopeHasPlanAccess($query, array $plans)
     {
-        return $this->isPlusPlan()
-            || self::freeMarketplaceActive()
-            || (bool) $this->user?->hasComplimentaryMembership();
+        $now = now();
+
+        return $query->whereNotNull('coaches.founding_coach_at')
+            ->orWhere('coaches.trial_ends_at', '>', $now)
+            ->orWhere(fn ($paid) => $paid->whereIn('coaches.subscription_status', ['active', 'trialing'])
+                ->whereIn('coaches.subscription_plan', $plans)
+                ->where(fn ($ends) => $ends->whereNull('coaches.subscription_ends_at')->orWhere('coaches.subscription_ends_at', '>', $now)))
+            ->orWhereHas('user', fn ($user) => $user->where('membership_complimentary', true)
+                ->where(fn ($until) => $until->whereNull('membership_complimentary_until')
+                    ->orWhere('membership_complimentary_until', '>=', $now->copy()->startOfDay())));
     }
 
     /** Founding Coach badge, given by an admin (Lee, Dec 2026). Shown on Find a Coach, the home page and the profile. */
@@ -333,25 +436,35 @@ class Coach extends Model
         return $this->founding_coach_at !== null;
     }
 
-    /**
-     * True before launch (no COACHNOW_LAUNCH_DATE set) and for the first
-     * COACHNOW_FREE_MARKETPLACE_MONTHS (default 3) after it.
-     */
-    public static function freeMarketplaceActive(): bool
+    /** founding, complimentary, full, standard, trial or none (hidden from families). */
+    public function membershipKey(): string
     {
-        $endsAt = self::freeMarketplaceEndsAt();
-
-        return $endsAt === null || now()->lt($endsAt);
+        return match (true) {
+            $this->isFoundingCoach() => 'founding',
+            (bool) $this->user?->hasComplimentaryMembership() => 'complimentary',
+            $this->hasPaidPlan('full') => 'full',
+            $this->hasPaidPlan('standard') => 'standard',
+            $this->isOnFreeTrial() => 'trial',
+            default => 'none',
+        };
     }
 
-    public static function freeMarketplaceEndsAt(): ?Carbon
+    /** One line for the admin list: "Free trial until Mar 14, 2027", "Standard, renews Jan 18, 2027". */
+    public function membershipSummary(): string
     {
-        $launch = config('coachnow.marketplace.launch_date');
-        if (blank($launch)) {
-            return null;
-        }
+        $date = fn (?Carbon $at) => $at?->format('M j, Y');
 
-        return Carbon::parse($launch)->startOfDay()->addMonthsNoOverflow((int) config('coachnow.marketplace.free_months', 3));
+        return match ($this->membershipKey()) {
+            'founding' => 'Founding Coach (free for life)',
+            'complimentary' => $this->user->membership_complimentary_until
+                ? 'Complimentary until '.$date($this->user->membership_complimentary_until)
+                : 'Complimentary (for life)',
+            'full', 'standard' => self::paidPlanName((string) $this->subscription_plan)
+                .($this->subscription_cancel_at_period_end ? ', ends ' : ', renews ')
+                .($date($this->subscription_ends_at) ?? 'monthly'),
+            'trial' => 'Free trial until '.$date($this->trial_ends_at),
+            default => 'No plan (hidden)'.($this->trial_ends_at ? ' since '.$date($this->trial_ends_at) : ''),
+        };
     }
 
     /**
@@ -379,9 +492,7 @@ class Coach extends Model
 
     public function planLabel(): string
     {
-        $plan = $this->plan ?? 'standard';
-
-        return self::PLANS[$plan] ?? ucfirst($plan);
+        return $this->membershipSummary();
     }
 
     /**

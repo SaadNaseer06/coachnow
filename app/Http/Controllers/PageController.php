@@ -43,7 +43,7 @@ class PageController extends Controller
         // Families pick a town; each card lists the active coaches who cover it.
         $towns = Town::query()
             ->ordered()
-            ->with(['coaches' => fn ($q) => $q->where('status', 'active')->orderBy('display_name')])
+            ->with(['coaches' => fn ($q) => $q->listed()->orderBy('display_name')])
             ->get()
             ->map(fn (Town $town) => [
                 'id' => $town->slug,
@@ -208,7 +208,7 @@ class PageController extends Controller
 
         $coaches = Coach::query()
             ->with(['location', 'towns'])
-            ->where('status', 'active')
+            ->listed()
             ->when($townFilter, fn ($q) => $q->whereHas('towns', fn ($t) => $t->where('towns.id', $townFilter->id)))
             ->get();
 
@@ -615,7 +615,7 @@ class PageController extends Controller
         $isOwner = auth()->check()
             && auth()->user()?->coach?->id === $coach->id;
 
-        abort_unless($coach->status === 'active' || $isOwner, 404);
+        abort_unless($coach->isListed() || $isOwner, 404);
 
         $coach->loadMissing(['location', 'towns', 'availabilitySlots.location']);
 
@@ -629,7 +629,7 @@ class PageController extends Controller
 
         return view('pages.coach-profile', [
             'coach' => $coach,
-            'isOwnerPreview' => $isOwner && $coach->status !== 'active',
+            'isOwnerPreview' => $isOwner && ! $coach->isListed(),
             'weeklyAvailability' => $weeklyAvailability,
             'openSlotCount' => count($openSlots),
         ]);
@@ -645,7 +645,7 @@ class PageController extends Controller
             ]), 301);
         }
 
-        abort_unless($coach->status === 'active', 404);
+        abort_unless($coach->isListed(), 404);
         $coach->loadMissing('location');
 
         $slots = app(\App\Services\CoachAvailabilityService::class)
@@ -726,7 +726,7 @@ class PageController extends Controller
             ->firstOrFail();
 
         abort_unless($group->is_public && $group->status !== 'cancelled', 404);
-        abort_unless($group->coach && $group->coach->status === 'active', 404);
+        abort_unless($group->coach && $group->coach->isListed(), 404);
 
         $meta = $group->toParentSlotArray();
 
@@ -1079,14 +1079,14 @@ class PageController extends Controller
         // Families choose an area; the coach who accepts sets the exact field.
         $towns = Town::query()
             ->ordered()
-            ->withCount(['coaches' => fn ($q) => $q->where('status', 'active')])
+            ->withCount(['coaches' => fn ($q) => $q->withFullAccess()])
             ->get();
 
         $requestedCoach = null;
         $coachToken = $request->query('coach');
         if ($coachToken) {
             $resolved = Coach::resolveFromPublicToken((string) $coachToken);
-            if ($resolved && $resolved->status === 'active') {
+            if ($resolved && $resolved->isListed()) {
                 $requestedCoach = $resolved->loadMissing(['location', 'towns']);
             }
 
@@ -1101,7 +1101,7 @@ class PageController extends Controller
 
         $coaches = Coach::query()
             ->with(['location', 'towns'])
-            ->where('status', 'active')
+            ->withFullAccess()
             ->orderBy('display_name')
             ->get(['id', 'display_name', 'slug', 'location_id', 'rate', 'ages', 'specialty']);
 

@@ -32,6 +32,8 @@
     <div class="bg-amber-50 border-b border-amber-200 text-amber-950 text-[13px] font-medium text-center px-4 py-2.5">
       @if ($coach->status === 'paused')
         Preview only — your listing is paused and hidden from families.
+      @elseif ($coach->status === 'active')
+        Preview only — your profile is hidden from families until you choose a plan on your <a href="{{ route('coach.dashboard') }}#plan" class="underline">dashboard</a>.
       @elseif (\App\Models\Coach::approvalRequired())
         Preview only — your listing is not public until an admin approves it.
       @else

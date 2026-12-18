@@ -181,4 +181,33 @@ Artisan::command('sms:test {phone}', function (string $phone) {
     return $record->status === App\Models\TextMessage::FAILED ? 1 : 0;
 })->purpose('Send one test text to check the Twilio setup');
 
+Artisan::command('coaches:trial-reminders', function (App\Services\AppMailer $mailer) {
+    $until = now()->addDays(max(1, (int) config('coachnow.coach_plans.reminder_days', 7)))->endOfDay();
+
+    $coaches = App\Models\Coach::query()
+        ->with('user')
+        ->where('status', '!=', 'paused')
+        ->whereNull('founding_coach_at')
+        ->whereNull('trial_reminder_sent_at')
+        ->where('trial_ends_at', '>', now())
+        ->where('trial_ends_at', '<=', $until)
+        ->get()
+        ->filter(fn (App\Models\Coach $coach) => filled($coach->user?->email) && ! $coach->hasFreeFullAccess() && ! $coach->hasPaidPlan());
+
+    $sent = 0;
+    foreach ($coaches as $coach) {
+        // Claim first so two overlapping runs can't email the same coach twice.
+        $claimed = App\Models\Coach::query()->whereKey($coach->id)->whereNull('trial_reminder_sent_at')->update(['trial_reminder_sent_at' => now()]);
+        if ($claimed) {
+            $mailer->sendCoachTrialEnding($coach);
+            $sent++;
+        }
+    }
+
+    $this->info("Trial reminders sent: {$sent}");
+
+    return 0;
+})->purpose('Email coaches a week before their free trial ends');
+
 Illuminate\Support\Facades\Schedule::command('sms:reminders')->everyFifteenMinutes()->withoutOverlapping();
+Illuminate\Support\Facades\Schedule::command('coaches:trial-reminders')->dailyAt('09:00')->withoutOverlapping();

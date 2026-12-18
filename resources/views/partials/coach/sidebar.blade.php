@@ -53,7 +53,9 @@
             $coachStatus = auth()->user()->coach?->status;
             $ready = (bool) auth()->user()->coach?->isReadyForListing();
           @endphp
-          @if ($coachStatus === 'active')
+          @if ($coachStatus === 'active' && ! auth()->user()->coach?->isListed())
+            Hidden: choose a plan
+          @elseif ($coachStatus === 'active')
             Live on Find a Coach
           @elseif ($coachStatus === 'paused')
             Paused — not listed

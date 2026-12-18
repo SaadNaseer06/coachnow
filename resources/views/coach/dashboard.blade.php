@@ -12,6 +12,7 @@
 @endsection
 
 @section('content')
+@include('partials.coach.plan-alert')
 @if (($coach->status ?? '') !== 'active' || ! $coach->isProfileComplete())
   <div
     class="admin-alert {{ ($coach->status ?? '') === 'active' ? 'admin-alert--success' : 'admin-alert--error' }}"
@@ -81,7 +82,7 @@
   <article class="admin-kpi">
     <div class="admin-kpi-label">Active Players</div>
     <div class="admin-kpi-value">{{ count($players) }}</div>
-    <div class="admin-kpi-trend flat">All on Development Plus</div>
+    <div class="admin-kpi-trend flat">On your roster</div>
   </article>
   <article class="admin-kpi">
     <div class="admin-kpi-label">Sessions This Week</div>
@@ -105,7 +106,7 @@
     <div class="admin-card-header">
       <div>
         <h2>Your Players</h2>
-        <p>Development Plus athletes on your roster</p>
+        <p>Athletes you’ve coached or have booked</p>
       </div>
       <a href="{{ route('coach.player-overview') }}" class="admin-btn admin-btn-ghost admin-btn-sm">View all</a>
     </div>
@@ -189,7 +190,7 @@
     <div class="admin-card-header">
       <div>
         <h2>Pending Coach Requests</h2>
-        <p>Open marketplace / invited requests waiting for a host</p>
+        <p>{{ $coach->hasFullAccess() ? 'Open marketplace / invited requests waiting for a host' : 'Requests sent straight to you. Open requests near you come with Full Access.' }}</p>
       </div>
       <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-open-session-requests>
         Review ({{ $pendingRequestCount ?? 0 }})
@@ -321,5 +322,5 @@
   </div>
 </section>
 
-@include('partials.coach.subscription-note')
+@include('partials.coach.plan-card')
 @endsection

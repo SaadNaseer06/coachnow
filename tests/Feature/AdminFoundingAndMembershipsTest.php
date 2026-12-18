@@ -80,7 +80,7 @@ class AdminFoundingAndMembershipsTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->from('/admin/coaches')->patch("/admin/coaches/{$gabe->id}/founding", ['founding' => 1])
-            ->assertRedirect('/admin/coaches')->assertSessionHas('success', 'Coach Gabe is now a Founding Coach.');
+            ->assertRedirect('/admin/coaches')->assertSessionHas('success', 'Coach Gabe is now a Founding Coach: Full Access, free for life.');
         $this->assertTrue($gabe->fresh()->isFoundingCoach());
         $this->assertSame('2026-11-13', $gabe->fresh()->founding_coach_at->toDateString());
         $this->actingAs($admin)->get('/admin/coaches')->assertOk()->assertSee('Founding Coach since Nov 13, 2026')->assertSee('Remove Founding badge');
@@ -130,9 +130,8 @@ class AdminFoundingAndMembershipsTest extends TestCase
     {
         $admin = $this->admin();
         $gabe = $this->coach();
-        $gabe->forceFill(['plan' => 'standard'])->save();
-        config(['coachnow.marketplace.launch_date' => '2026-01-01', 'coachnow.marketplace.free_months' => 3]);
-        $this->assertFalse($gabe->hasMarketplaceAccess(), 'A paid-plan coach after the free window, not paying.');
+        $gabe->forceFill(['trial_ends_at' => now()->subDay()])->save();
+        $this->assertFalse($gabe->fresh()->hasMarketplaceAccess(), 'Free trial over and not paying.');
 
         $this->actingAs($admin)->from('/admin/coaches')->post("/admin/coaches/{$gabe->id}/complimentary", ['duration' => 'lifetime'])
             ->assertSessionHas('success', 'Coach Gabe has a lifetime complimentary membership.');

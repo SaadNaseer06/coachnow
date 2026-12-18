@@ -43,7 +43,7 @@ class StripePaymentController extends Controller
         $data = $request->validate(BookingCheckoutService::rules());
 
         $coach = Coach::resolveFromPublicToken($data['coach']);
-        if (! $coach || $coach->status !== 'active') {
+        if (! $coach || ! $coach->isListed()) {
             return response()->json(['message' => 'That coach is not available.'], 422);
         }
 

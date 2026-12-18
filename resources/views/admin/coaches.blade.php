@@ -36,7 +36,7 @@
     </select>
     <select class="admin-select" name="plan">
       <option value="">All plans</option>
-      @foreach (\App\Models\Coach::PLANS as $planValue => $planLabel)
+      @foreach ($planFilters as $planValue => $planLabel)
         <option value="{{ $planValue }}" @selected(($filters['plan'] ?? '') === $planValue)>{{ $planLabel }}</option>
       @endforeach
     </select>
@@ -56,6 +56,7 @@
     </select>
   </form>
   <div class="flex items-center gap-3">
+    <a href="{{ route('admin.coaches', ['plan' => 'founding']) }}" class="text-[12px] font-medium text-zinc-600 hover:underline" title="Founding Coaches keep Full Access free for life">{{ $foundingCount }} of {{ $foundingLimit }} Founding Coaches</a>
     @if (($flaggedCount ?? 0) > 0)
       <a href="{{ route('admin.coaches', ['approval' => 'flagged']) }}" class="text-[12px] font-medium text-amber-700 hover:underline">{{ $flaggedCount }} ready for review</a>
     @endif
@@ -109,11 +110,15 @@
             <td>{{ $coach->specialty ?? '—' }}</td>
             <td>
               @php
-                $planKey = $coach->plan ?? 'standard';
-                $planBadge = in_array($planKey, ['founding', 'trial', 'plus', 'premium'], true) ? 'admin-badge-green' : 'admin-badge-zinc';
+                $planKey = $coach->membershipKey();
+                $planBadge = match ($planKey) {
+                    'none' => 'admin-badge-amber',
+                    'trial' => 'admin-badge-zinc',
+                    default => 'admin-badge-green',
+                };
               @endphp
               <div class="flex flex-col items-start gap-1.5">
-                <span class="admin-badge {{ $planBadge }}">{{ $coach->planLabel() }}</span>
+                <span class="admin-badge {{ $planBadge }}" style="white-space:nowrap" data-coach-plan="{{ $planKey }}">{{ $coach->membershipSummary() }}</span>
                 @if ($coach->user)
                   @if ($coach->user->hasComplimentaryMembership())
                     <span class="admin-badge admin-badge-green" style="white-space:nowrap">{{ $coach->user->membership_complimentary_until ? 'Member until '.$coach->user->membership_complimentary_until->format('M j, Y') : 'Lifetime member' }}</span>
@@ -304,15 +309,6 @@
             </select>
           </label>
           <label class="admin-field">
-            <span>Subscription plan</span>
-            <select class="admin-select" name="plan" required>
-              @foreach (\App\Models\Coach::PLANS as $planValue => $planLabel)
-                <option value="{{ $planValue }}" @selected(old('plan', $coach->plan ?? 'standard') === $planValue)>{{ $planLabel }}</option>
-              @endforeach
-            </select>
-            <span class="admin-field-hint" style="display:block;margin-top:6px;font-size:12px;color:#71717a">Changing plan does not affect payout/bank setup.</span>
-          </label>
-          <label class="admin-field">
             <span>CoachNear Approved</span>
             <select class="admin-select" name="approval_status" required>
               <option value="none" @selected(old('approval_status', $coach->approval_status ?? 'none') === 'none')>None</option>
@@ -375,30 +371,6 @@
             @method('PATCH')
             <input type="hidden" name="action" value="verify">
             <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm">Grant Verified</button>
-          </form>
-          <form method="POST" action="{{ route('admin.coaches.approval', $coach) }}">
-            @csrf
-            @method('PATCH')
-            <input type="hidden" name="action" value="founding">
-            <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm">Founding Free</button>
-          </form>
-          <form method="POST" action="{{ route('admin.coaches.approval', $coach) }}">
-            @csrf
-            @method('PATCH')
-            <input type="hidden" name="action" value="trial">
-            <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm">Free Trial</button>
-          </form>
-          <form method="POST" action="{{ route('admin.coaches.approval', $coach) }}">
-            @csrf
-            @method('PATCH')
-            <input type="hidden" name="action" value="standard">
-            <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm">Standard</button>
-          </form>
-          <form method="POST" action="{{ route('admin.coaches.approval', $coach) }}">
-            @csrf
-            @method('PATCH')
-            <input type="hidden" name="action" value="premium">
-            <button type="submit" class="admin-btn admin-btn-ghost admin-btn-sm">Premium</button>
           </form>
         </div>
       </div>

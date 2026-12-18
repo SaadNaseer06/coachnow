@@ -16,7 +16,7 @@
   <article class="admin-kpi">
     <div class="admin-kpi-label">Active Players</div>
     <div class="admin-kpi-value">{{ $totalPlayers }}</div>
-    <div class="admin-kpi-trend flat">On Development Plus</div>
+    <div class="admin-kpi-trend flat">On your roster</div>
   </article>
   <article class="admin-kpi">
     <div class="admin-kpi-label">Reports Due</div>

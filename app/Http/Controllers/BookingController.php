@@ -18,7 +18,7 @@ class BookingController extends Controller
 {
     public function slots(Request $request, Coach $coach, CoachAvailabilityService $availability): JsonResponse
     {
-        abort_unless($coach->status === 'active', 404);
+        abort_unless($coach->isListed(), 404);
 
         $data = $request->validate([
             'from' => ['nullable', 'date'],
@@ -72,7 +72,7 @@ class BookingController extends Controller
         ]);
 
         $coach = Coach::resolveFromPublicToken($data['coach']);
-        if (! $coach || $coach->status !== 'active') {
+        if (! $coach || ! $coach->isListed()) {
             return response()->json(['message' => 'That coach is not available.'], 422);
         }
 
@@ -140,7 +140,7 @@ class BookingController extends Controller
 
         $data = $request->validate(self::multiSlotRules());
         $coach = Coach::resolveFromPublicToken($data['coach']);
-        if (! $coach || $coach->status !== 'active') {
+        if (! $coach || ! $coach->isListed()) {
             return response()->json(['message' => 'That coach is not available.'], 422);
         }
 
@@ -260,7 +260,7 @@ class BookingController extends Controller
         ]);
 
         $coach = $group->coach;
-        if (! $coach || $coach->status !== 'active') {
+        if (! $coach || ! $coach->isListed()) {
             return response()->json(['message' => 'That coach is not available.'], 422);
         }
 

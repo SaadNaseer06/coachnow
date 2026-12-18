@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Coach;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\InvalidRequestException;
@@ -207,6 +209,13 @@ class StripeService
      */
     public function applySubscription(\Stripe\Subscription $subscription): ?User
     {
+        // Coach plans share Stripe's subscription events with the Family membership.
+        if (($subscription->metadata['purpose'] ?? null) === 'coach_plan') {
+            $this->applyCoachSubscription($subscription);
+
+            return null;
+        }
+
         $userId = $subscription->metadata['user_id'] ?? null;
         $user = $userId
             ? User::query()->find($userId)
@@ -253,6 +262,165 @@ class StripeService
         if ($claimed) {
             app(AppMailer::class)->sendMembershipConfirmed($user);
         }
+    }
+
+    // —— Coach plans (Lee, Dec 2026): Standard and Full Access, monthly ——
+
+    /**
+     * Hosted Stripe Checkout for a coach plan. During the free trial the card is saved and
+     * nothing is charged until the trial ends.
+     */
+    public function createCoachPlanCheckout(Coach $coach, string $plan, string $successUrl, string $cancelUrl): \Stripe\Checkout\Session
+    {
+        $user = $coach->user;
+        $metadata = ['purpose' => 'coach_plan', 'coach_id' => (string) $coach->id, 'user_id' => (string) $user->id, 'plan' => $plan];
+        $subscriptionData = ['metadata' => $metadata];
+        if ($trialEnd = self::coachTrialEndFor($coach)) {
+            $subscriptionData['trial_end'] = $trialEnd;
+        }
+
+        return $this->client()->checkout->sessions->create([
+            'mode' => 'subscription',
+            'customer' => $this->ensureCustomer($user),
+            'client_reference_id' => 'coach-'.$coach->id,
+            'line_items' => [['quantity' => 1, 'price_data' => $this->coachPlanPriceData($plan)]],
+            'subscription_data' => $subscriptionData,
+            'metadata' => $metadata,
+            'custom_text' => ['submit' => ['message' => self::coachCheckoutTerms($coach, $plan)]],
+            'success_url' => $successUrl,
+            'cancel_url' => $cancelUrl,
+        ]);
+    }
+
+    /**
+     * The trial's end as a Unix time, when it's far enough away for Stripe Checkout (it needs
+     * at least 48 hours). Null means billing starts today.
+     */
+    public static function coachTrialEndFor(Coach $coach): ?int
+    {
+        if (! $coach->isOnFreeTrial() || $coach->trial_ends_at->lt(now()->addHours(49))) {
+            return null;
+        }
+
+        return $coach->trial_ends_at->getTimestamp();
+    }
+
+    public static function coachCheckoutTerms(Coach $coach, string $plan): string
+    {
+        $price = number_format((float) (Coach::paidPlan($plan)['price'] ?? 0), 0);
+        $cancel = 'Cancel anytime from your coach dashboard: future charges stop and your plan continues until the end of the period you paid for.';
+
+        if (self::coachTrialEndFor($coach)) {
+            return 'No charge until your free trial ends on '.$coach->trial_ends_at->format('M j, Y').". Then \${$price} every month until you cancel. ".$cancel;
+        }
+
+        return "You’ll be charged \${$price} today, then \${$price} every month on your billing date. Your plan renews automatically until you cancel. ".$cancel;
+    }
+
+    public function syncCoachPlanFromCheckout(Coach $coach, string $checkoutSessionId): void
+    {
+        $session = $this->client()->checkout->sessions->retrieve($checkoutSessionId);
+        if ((string) ($session->metadata['coach_id'] ?? '') !== (string) $coach->id || ! $session->subscription) {
+            return;
+        }
+
+        $this->applyCoachSubscription($this->client()->subscriptions->retrieve((string) $session->subscription));
+    }
+
+    /** Standard ⇄ Full Access on the same subscription. The difference is settled on the next bill. */
+    public function changeCoachPlan(Coach $coach, string $plan): void
+    {
+        $subscription = $this->client()->subscriptions->retrieve((string) $coach->stripe_subscription_id);
+        $item = $subscription->items->data[0] ?? null;
+        if (! $item) {
+            throw new \RuntimeException('This plan has no subscription item to change.');
+        }
+
+        $metadata = ['purpose' => 'coach_plan', 'coach_id' => (string) $coach->id, 'user_id' => (string) $coach->user_id, 'plan' => $plan];
+
+        $this->applyCoachSubscription($this->client()->subscriptions->update($subscription->id, [
+            'items' => [['id' => $item->id, 'price_data' => $this->coachPlanPriceData($plan)]],
+            'proration_behavior' => 'create_prorations',
+            'cancel_at_period_end' => false,
+            'metadata' => $metadata,
+        ]));
+    }
+
+    public function setCoachPlanCancelAtPeriodEnd(Coach $coach, bool $cancel): void
+    {
+        $this->applyCoachSubscription($this->client()->subscriptions->update((string) $coach->stripe_subscription_id, [
+            'cancel_at_period_end' => $cancel,
+        ]));
+    }
+
+    /** Copy a coach plan's Stripe state onto the coach (checkout return, plan changes, webhooks). */
+    public function applyCoachSubscription(\Stripe\Subscription $subscription): ?Coach
+    {
+        $coachId = $subscription->metadata['coach_id'] ?? null;
+        $coach = $coachId
+            ? Coach::query()->find($coachId)
+            : Coach::query()->where('stripe_subscription_id', $subscription->id)->first();
+
+        if (! $coach) {
+            return null;
+        }
+
+        // A coach starting a second checkout must not lose track of the plan they already pay for.
+        if (filled($coach->stripe_subscription_id) && $coach->stripe_subscription_id !== $subscription->id
+            && $coach->hasPaidPlan() && ! in_array((string) $subscription->status, ['active', 'trialing'], true)) {
+            return $coach;
+        }
+
+        $plan = (string) ($subscription->metadata['plan'] ?? $coach->subscription_plan ?? '');
+        $periodEnd = $subscription->current_period_end
+            ?? ($subscription->items->data[0]->current_period_end ?? null);
+
+        $coach->forceFill([
+            'stripe_subscription_id' => $subscription->id,
+            'subscription_plan' => in_array($plan, Coach::PAID_PLANS, true) ? $plan : $coach->subscription_plan,
+            'subscription_status' => (string) $subscription->status,
+            'subscription_ends_at' => $periodEnd ? Carbon::createFromTimestamp((int) $periodEnd, config('app.timezone')) : null,
+            'subscription_cancel_at_period_end' => (bool) ($subscription->cancel_at_period_end ?? false),
+        ])->save();
+
+        return $coach;
+    }
+
+    /** @return array<string, mixed> */
+    private function coachPlanPriceData(string $plan): array
+    {
+        $details = Coach::paidPlan($plan);
+        if (! in_array($plan, Coach::PAID_PLANS, true) || $details === []) {
+            throw new \InvalidArgumentException("Unknown coach plan [{$plan}].");
+        }
+
+        return [
+            'currency' => config('services.stripe.currency', 'usd'),
+            'unit_amount' => (int) round(((float) $details['price']) * 100),
+            'recurring' => ['interval' => 'month'],
+            'product' => $this->coachPlanProduct($plan),
+        ];
+    }
+
+    /** One Stripe product per plan, made the first time a coach chooses it. */
+    private function coachPlanProduct(string $plan): string
+    {
+        $details = Coach::paidPlan($plan);
+        $id = (string) $details['stripe_product'];
+
+        try {
+            return $this->client()->products->retrieve($id)->id;
+        } catch (InvalidRequestException $e) {
+            if (($e->getStripeCode() ?? '') !== 'resource_missing' && $e->getHttpStatus() !== 404) {
+                throw $e;
+            }
+        }
+
+        return $this->client()->products->create([
+            'id' => $id,
+            'name' => 'CoachNear Coach '.$details['name'],
+            'description' => $details['summary'],
+        ])->id;
     }
 
     public function retrievePaymentIntent(string $id): \Stripe\PaymentIntent

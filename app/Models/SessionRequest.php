@@ -319,7 +319,7 @@ class SessionRequest extends Model
     {
         $this->loadMissing(['location', 'invitedCoaches.user', 'requestedCoach.user']);
 
-        $reachable = fn (Coach $coach) => $coach->status === 'active' && filled($coach->user?->email);
+        $reachable = fn (Coach $coach) => filled($coach->user?->email) && $coach->isListed();
 
         if ($this->isTargeted()) {
             return $this->invitedCoaches->toBase()
@@ -344,7 +344,8 @@ class SessionRequest extends Model
             ->with(['user', 'towns', 'location'])
             ->get()
             ->filter($reachable)
-            ->filter(fn (Coach $coach) => $coach->hasMarketplaceAccess())
+            // Alerts for open requests are part of Full Access; a request sent to a coach always reaches them.
+            ->filter(fn (Coach $coach) => $coach->hasFullAccess())
             ->filter(fn (Coach $coach) => $sport === '' || $coach->offersSport($sport))
             ->filter(fn (Coach $coach) => $town
                 ? $coach->servesTown($town)
@@ -390,8 +391,8 @@ class SessionRequest extends Model
             return true;
         }
 
-        if ($this->status !== 'open') {
-            return $this->host_coach_id === $coach->id;
+        if ($this->status !== 'open' || ! $coach->isListed()) {
+            return false;
         }
 
         $invitedIds = $this->invitedCoachIds();
@@ -400,7 +401,7 @@ class SessionRequest extends Model
         }
 
         if ($this->requested_coach_id === null) {
-            return $coach->status === 'active';
+            return $coach->hasFullAccess();
         }
 
         return (int) $this->requested_coach_id === (int) $coach->id;
@@ -411,17 +412,24 @@ class SessionRequest extends Model
      */
     public function scopeVisibleToCoach($query, Coach $coach)
     {
-        return $query->where(function ($q) use ($coach) {
+        // Hidden coaches see only what they host; Standard adds requests sent straight to them.
+        if (! $coach->isListed()) {
+            return $query->where('host_coach_id', $coach->id);
+        }
+
+        $openMarket = $coach->hasFullAccess();
+
+        return $query->where(function ($q) use ($coach, $openMarket) {
             $q->where('host_coach_id', $coach->id)
-                ->orWhere(function ($open) use ($coach) {
+                ->orWhere(function ($open) use ($coach, $openMarket) {
                     $open->where('status', 'open')
-                        ->where(function ($target) use ($coach) {
+                        ->where(function ($target) use ($coach, $openMarket) {
                             $target->where('requested_coach_id', $coach->id)
                                 ->orWhereHas('invitedCoaches', fn ($inv) => $inv->where('coaches.id', $coach->id))
-                                ->orWhere(function ($openMarket) {
-                                    $openMarket->whereNull('requested_coach_id')
+                                ->when($openMarket, fn ($target) => $target->orWhere(function ($open) {
+                                    $open->whereNull('requested_coach_id')
                                         ->whereDoesntHave('invitedCoaches');
-                                });
+                                }));
                         });
                 });
         });
@@ -536,7 +544,7 @@ class SessionRequest extends Model
             $durationMinutes,
             $ignoreRequestId
         );
-        $activeCount = Coach::query()->where('status', 'active')->count();
+        $activeCount = Coach::query()->withFullAccess()->count();
 
         if ($activeCount > 0 && count($busyCoaches) >= $activeCount) {
             if (count($busyCoaches) === 1) {
@@ -686,7 +694,7 @@ class SessionRequest extends Model
         $names = [];
 
         $coaches = Coach::query()
-            ->where('status', 'active')
+            ->withFullAccess()
             ->orderBy('display_name')
             ->get(['id', 'display_name']);
 

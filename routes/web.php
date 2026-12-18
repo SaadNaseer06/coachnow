@@ -125,6 +125,10 @@ Route::prefix('coach')->name('coach.')->middleware(['auth', 'role:coach'])->grou
     Route::post('/schedule/blocks', [CoachController::class, 'storeTimeBlock'])->name('schedule.blocks.store');
     Route::delete('/schedule/blocks/{block}', [CoachController::class, 'destroyTimeBlock'])->name('schedule.blocks.destroy');
     Route::get('/dashboard', [CoachController::class, 'dashboard'])->name('dashboard');
+    Route::post('/plan/checkout', [\App\Http\Controllers\Coach\CoachPlanController::class, 'checkout'])->name('plan.checkout');
+    Route::get('/plan/return', [\App\Http\Controllers\Coach\CoachPlanController::class, 'returnFromCheckout'])->name('plan.return');
+    Route::post('/plan/change', [\App\Http\Controllers\Coach\CoachPlanController::class, 'change'])->name('plan.change');
+    Route::post('/plan', [\App\Http\Controllers\Coach\CoachPlanController::class, 'update'])->name('plan.update');
     Route::get('/profile', [CoachController::class, 'profile'])->name('profile');
     Route::get('/api/status', [CoachController::class, 'status'])->name('status');
     Route::put('/profile', [CoachController::class, 'updateProfile'])->name('profile.update');

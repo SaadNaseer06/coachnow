@@ -14,6 +14,7 @@ use App\Models\SessionRequestPlayer;
 use App\Models\TextMessage;
 use App\Models\Town;
 use App\Models\User;
+use App\Services\StripeService;
 use App\Services\AppMailer;
 use App\Services\NominatimGeocoder;
 use App\Services\SmsSender;
@@ -103,7 +104,7 @@ class DashboardController extends Controller
                 });
             })
             ->when(in_array($status, ['pending', 'active', 'paused'], true), fn ($query) => $query->where('status', $status))
-            ->when(in_array($plan, array_keys(Coach::PLANS), true), fn ($query) => $query->where('plan', $plan))
+            ->when(array_key_exists($plan, self::COACH_PLAN_FILTERS), fn ($query) => $this->filterCoachPlan($query, $plan))
             ->when(in_array($approval, ['none', 'flagged', 'approved', 'rejected'], true), fn ($query) => $query->where('approval_status', $approval))
             ->when($townId === 'none', fn ($query) => $query->whereDoesntHave('towns'))
             ->when(is_numeric($townId), fn ($query) => $query->whereHas('towns', fn ($t) => $t->where('towns.id', (int) $townId)))
@@ -122,11 +123,15 @@ class DashboardController extends Controller
 
         $towns = Town::query()->ordered()->get(['id', 'name']);
         $flaggedCount = Coach::query()->where('approval_status', 'flagged')->count();
+        $foundingCount = Coach::query()->whereNotNull('founding_coach_at')->count();
 
         return view('admin.coaches', [
             'coaches' => $coaches,
             'towns' => $towns,
             'flaggedCount' => $flaggedCount,
+            'foundingCount' => $foundingCount,
+            'foundingLimit' => Coach::foundingLimit(),
+            'planFilters' => self::COACH_PLAN_FILTERS,
             'possibleDuplicates' => $this->possibleDuplicates(User::ROLE_COACH),
             'filters' => [
                 'q' => $search,
@@ -206,7 +211,6 @@ class DashboardController extends Controller
             'status' => ['required', Rule::in(['pending', 'active', 'paused'])],
             'experience' => ['nullable', 'string', Rule::in(Coach::EXPERIENCE_OPTIONS)],
             'bio' => ['nullable', 'string', 'max:2000'],
-            'plan' => ['required', Rule::in(array_keys(Coach::PLANS))],
             'approval_status' => ['required', Rule::in(['none', 'flagged', 'approved', 'rejected'])],
             'background_check_status' => ['required', Rule::in(['none', 'pending', 'clear'])],
             'background_check_provider' => ['nullable', 'string', 'max:120', 'required_if:background_check_status,clear'],
@@ -261,7 +265,7 @@ class DashboardController extends Controller
     public function updateCoachApproval(Request $request, Coach $coach): RedirectResponse
     {
         $data = $request->validate([
-            'action' => ['required', Rule::in(['approve', 'reject', 'flag', 'verify', 'unverify', 'founding', 'trial', 'standard', 'plus', 'premium'])],
+            'action' => ['required', Rule::in(['approve', 'reject', 'flag', 'verify', 'unverify'])],
         ]);
 
         $message = match ($data['action']) {
@@ -295,31 +299,6 @@ class DashboardController extends Controller
                 $coach->forceFill(['verified_at' => null])->save();
 
                 return $coach->display_name.' verification was cleared.';
-            })(),
-            'founding' => (function () use ($coach) {
-                $coach->forceFill(['plan' => 'founding'])->save();
-
-                return $coach->display_name.' is a Founding Coach (free).';
-            })(),
-            'trial' => (function () use ($coach) {
-                $coach->forceFill(['plan' => 'trial'])->save();
-
-                return $coach->display_name.' is on a Free Trial.';
-            })(),
-            'plus' => (function () use ($coach) {
-                $coach->forceFill(['plan' => 'plus'])->save();
-
-                return $coach->display_name.' is on CoachNear Plus.';
-            })(),
-            'premium' => (function () use ($coach) {
-                $coach->forceFill(['plan' => 'premium'])->save();
-
-                return $coach->display_name.' is on Premium.';
-            })(),
-            'standard' => (function () use ($coach) {
-                $coach->forceFill(['plan' => 'standard'])->save();
-
-                return $coach->display_name.' is on the Standard plan.';
             })(),
         };
 
@@ -633,16 +612,75 @@ class DashboardController extends Controller
     }
 
     /** Founding Coach badge on or off. The date it was first given is kept while it's on. */
-    public function updateCoachFounding(Request $request, Coach $coach): RedirectResponse
+    public function updateCoachFounding(Request $request, Coach $coach, StripeService $stripe): RedirectResponse
     {
         $request->validate(['founding' => ['required', 'boolean']]);
         $on = $request->boolean('founding');
 
-        $coach->forceFill(['founding_coach_at' => $on ? ($coach->founding_coach_at ?? now()) : null])->save();
+        if (! $on) {
+            $coach->forceFill(['founding_coach_at' => null])->save();
 
-        return back()->with('success', $on
-            ? $coach->display_name.' is now a Founding Coach.'
-            : $coach->display_name.'’s Founding Coach badge was removed.');
+            return back()->with('success', $coach->display_name.'’s Founding Coach badge was removed. '
+                .($coach->fresh(['user'])->isListed() ? 'They keep their current plan or trial.' : 'They need a plan to stay on Find a Coach.'));
+        }
+
+        if ($coach->isFoundingCoach()) {
+            return back()->with('success', $coach->display_name.' is already a Founding Coach.');
+        }
+
+        // Lee: the first 10 coaches, free for life.
+        $limit = Coach::foundingLimit();
+        if (Coach::query()->whereNotNull('founding_coach_at')->count() >= $limit) {
+            return back()->withErrors(['founding' => "There are already {$limit} Founding Coaches. Remove the badge from one of them first."]);
+        }
+
+        $coach->forceFill(['founding_coach_at' => now()])->save();
+        $message = $coach->display_name.' is now a Founding Coach: Full Access, free for life.';
+
+        // Free for life means no more charges for a plan they were paying for.
+        if ($coach->hasPaidPlan() && ! $coach->subscription_cancel_at_period_end) {
+            try {
+                if ($stripe->enabled() && filled($coach->stripe_subscription_id)) {
+                    $stripe->setCoachPlanCancelAtPeriodEnd($coach, true);
+                } else {
+                    $coach->forceFill(['subscription_cancel_at_period_end' => true])->save();
+                }
+                $message .= ' Their paid plan was cancelled, so they won’t be charged again.';
+            } catch (\Stripe\Exception\ApiErrorException $e) {
+                report($e);
+                $message .= ' Their paid plan could not be cancelled in Stripe ('.$e->getMessage().'). Cancel it there so they aren’t charged.';
+            }
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /** Admin › Coaches "plan" filter. */
+    private const COACH_PLAN_FILTERS = [
+        'trial' => 'Free trial',
+        'standard' => 'Standard',
+        'full' => 'Full Access',
+        'founding' => 'Founding Coach',
+        'complimentary' => 'Complimentary',
+        'hidden' => 'No plan (hidden)',
+    ];
+
+    private function filterCoachPlan($query, string $plan): void
+    {
+        $now = now();
+        $complimentary = fn ($user) => $user->where('membership_complimentary', true)
+            ->where(fn ($until) => $until->whereNull('membership_complimentary_until')->orWhere('membership_complimentary_until', '>=', $now->copy()->startOfDay()));
+        $paying = fn ($q, string $p) => $q->where('subscription_plan', $p)->whereIn('subscription_status', ['active', 'trialing'])
+            ->where(fn ($ends) => $ends->whereNull('subscription_ends_at')->orWhere('subscription_ends_at', '>', $now));
+
+        match ($plan) {
+            'founding' => $query->whereNotNull('founding_coach_at'),
+            'complimentary' => $query->whereNull('founding_coach_at')->whereHas('user', $complimentary),
+            'standard', 'full' => $query->whereNull('founding_coach_at')->whereDoesntHave('user', $complimentary)->where(fn ($q) => $paying($q, $plan)),
+            'trial' => $query->whereNull('founding_coach_at')->whereDoesntHave('user', $complimentary)->where('trial_ends_at', '>', $now)
+                ->whereNot(fn ($q) => $q->where(fn ($p) => $paying($p, 'standard'))->orWhere(fn ($p) => $paying($p, 'full'))),
+            'hidden' => $query->whereNot(fn ($q) => $q->hasPlanAccess(Coach::PAID_PLANS)),
+        };
     }
 
     /**

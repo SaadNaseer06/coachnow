@@ -224,6 +224,7 @@ class CoachController extends Controller
             : [];
 
         return view('coach.schedule', [
+            'coach' => $coach,
             'viewMode' => $viewMode,
             'focusDate' => $focusDate->toDateString(),
             'focusLabel' => match ($viewMode) {
@@ -1148,18 +1149,19 @@ class CoachController extends Controller
     public function status(): JsonResponse
     {
         $coach = $this->currentCoach()->fresh();
+        $hidden = $coach->status === 'active' && ! $coach->isListed();
 
         return response()->json([
             'coach_id' => $coach->id,
             'status' => $coach->status,
             'label' => ucfirst((string) $coach->status),
-            'title' => match ($coach->status) {
+            'title' => $hidden ? 'Your profile is hidden from families' : match ($coach->status) {
                 'active' => 'You’re live on Find a Coach',
                 'paused' => 'Your listing was paused',
                 'pending' => Coach::approvalRequired() ? 'Your listing is pending review' : 'Finish your profile to go live',
                 default => 'Listing status updated',
             },
-            'message' => match ($coach->status) {
+            'message' => $hidden ? 'Choose a plan on your dashboard to show your profile on Find a Coach.' : match ($coach->status) {
                 'active' => 'Your profile is live. Athletes can now discover and book you.',
                 'paused' => 'An admin paused your profile. You’re hidden from Find a Coach until reactivated.',
                 'pending' => Coach::approvalRequired()
@@ -1295,6 +1297,7 @@ class CoachController extends Controller
         }
 
         $message = match (true) {
+            $coach->status === 'active' && ! $coach->isListed() => 'Profile saved. It’s hidden from families until you choose a plan on your dashboard.',
             $wentLive => 'Profile saved. You’re now live on Find a Coach, so families can find and book you.',
             $coach->status === 'active' => 'Profile updated. Your Find a Coach card is live.',
             $coach->status === 'paused' => 'Profile saved. Your listing is paused, so you stay hidden from Find a Coach until an admin turns it back on.',
@@ -1570,6 +1573,16 @@ class CoachController extends Controller
                 $parts = preg_split('/\s+/', trim($name)) ?: [];
                 $initials = collect($parts)->map(fn ($p) => strtoupper(substr($p, 0, 1)))->take(2)->implode('');
 
+                // The family's own CoachNear membership (not the coach's plan).
+                $family = $first->athlete;
+                $membership = match (true) {
+                    ! $family => 'Not a member',
+                    $family->isComplimentaryMember() => 'Complimentary member',
+                    $family->hasPaidMembership() => 'Family member',
+                    $family->isOnFreeTrial() => 'Free trial until '.$family->trial_ends_at->format('M j, Y'),
+                    default => 'Not a member',
+                };
+
                 return [
                     'slug' => $slug,
                     'athlete_id' => $first->athlete_id,
@@ -1582,8 +1595,8 @@ class CoachController extends Controller
                     'next' => $upcoming?->whenLabel() ?? 'No upcoming',
                     'reportDue' => false,
                     'member_since' => $group->min('created_at')?->format('M Y') ?? '',
-                    'plan' => 'Development Plus',
-                    'plan_status' => 'Active',
+                    'plan' => $membership,
+                    'plan_status' => $membership,
                     'plan_renews' => '',
                     'total_sessions' => $group->count(),
                     'streak' => '—',

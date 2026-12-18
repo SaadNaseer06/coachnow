@@ -135,7 +135,7 @@ class SessionRequestController extends Controller
         if ($requestedCoachIds->isNotEmpty()) {
             $invitedCoaches = Coach::query()
                 ->whereIn('id', $requestedCoachIds->all())
-                ->where('status', 'active')
+                ->listed()
                 ->get();
 
             if ($invitedCoaches->count() !== $requestedCoachIds->count()) {
@@ -263,11 +263,15 @@ class SessionRequestController extends Controller
             return response()->json(['message' => 'Only active coaches can accept coach requests.'], 422);
         }
 
-        // Open marketplace (not targeted to specific coaches): free for everyone during the
-        // launch window, then subscribed coaches only. Direct requests/bookings are always allowed.
-        if (! $session->isTargeted() && ! $coach->hasMarketplaceAccess()) {
+        if (! $coach->isListed()) {
+            return response()->json(['message' => 'Your profile is hidden until you choose a plan. Choose one on your dashboard to accept requests.'], 403);
+        }
+
+        // Open Request a Coach requests are part of Full Access (free trial, Founding Coaches,
+        // complimentary or the paid plan). Requests a family sends straight to a coach work on every plan.
+        if (! $session->isTargeted() && ! $coach->hasFullAccess()) {
             return response()->json([
-                'message' => 'Open coach requests require a CoachNear subscription with marketplace access. You can still accept requests sent directly to you and take direct bookings.',
+                'message' => 'Request a Coach is part of Full Access. Upgrade from your dashboard to accept family requests.',
             ], 403);
         }
 
